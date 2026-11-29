@@ -1,0 +1,103 @@
+// NOW: is everything OK? One glance for Charles and Dad.
+import * as C from '../core.js';
+import { fmt, fmtAge, fmtDateTime, esc, scaleColor, textOn } from '../charts.js';
+import { card, grid, nodeColor, nodeName } from './common.js';
+
+let mapMetric = 'thi';
+
+export function render(root, ctx) {
+  const { store, now } = ctx;
+  const nodes = store.nodeList();
+  const latest = store.latest();
+  const alerts = store.alerts(now);
+  const bad = alerts.filter((a) => a.level === 'bad').length, warn = alerts.filter((a) => a.level === 'warn').length;
+
+  // ---- banner ----
+  const worst = Array.from(latest.values()).reduce((w, r) => (r.band && C.BANDS.indexOf(r.band) > C.BANDS.indexOf(w || 'comfort') ? r.band : w), null);
+  const cls = bad ? 'bad' : warn ? 'warn' : 'ok';
+  const head = bad || warn ? `${bad + warn} thing${bad + warn > 1 ? 's' : ''} need${bad + warn > 1 ? '' : 's'} attention` : 'All good';
+  const sub = latest.size ? `${latest.size} of ${nodes.length} nodes reporting · shed heat now: ${worst ? worst : '—'}` : 'Waiting for the first readings';
+  root.insertAdjacentHTML('beforeend', `<div class="banner ${cls}"><div><b>${head}</b><span>${esc(sub)}</span></div></div>`);
+
+  // ---- node tiles ----
+  const tiles = document.createElement('div'); tiles.className = 'tiles'; root.appendChild(tiles);
+  nodes.forEach((n) => {
+    const r = latest.get(n.node);
+    const color = nodeColor(ctx, n.node);
+    if (!r) { tiles.insertAdjacentHTML('beforeend', `<div class="tile" style="--c:${color}"><div class="t-head"><span class="t-name">${esc(nodeName(ctx, n.node))}</span><span class="t-age stale">no data yet</span></div><div class="pos">${esc(n.position || '')}</div></div>`); return; }
+    const age = now - (r.recv || r.t);
+    const stale = age > (3 * (+n.interval_min || 10) + 10) * 60000;
+    const rows = [['Temperature', fmt(r.temp) + ' °C'], ['Humidity', fmt(r.rh, 0) + ' %']];
+    if (n.type === 'vent') {
+      rows.push(['CO₂', r.co2 === null ? '—' : Math.round(r.co2).toLocaleString() + ' ppm']);
+      rows.push(['Airflow', r.wind === null ? ((r.flags || '').indexOf('W') >= 0 ? 'no 12 V' : '—') : fmt(r.wind, 2) + ' m/s']);
+      rows.push(['Power', (r.flags || '').indexOf('P') >= 0 ? '<b style="color:var(--danger)">battery (cut)</b>' : 'mains']);
+    } else {
+      rows.push(['Light', r.lux === null ? '—' : Math.round(r.lux).toLocaleString() + ' lux']);
+      rows.push(['Battery', fmt(r.batt, 2) + ' V']);
+    }
+    rows.push(['Signal', r.rssi === null ? '—' : Math.round(r.rssi) + ' dBm']);
+    tiles.insertAdjacentHTML('beforeend', `<div class="tile" style="--c:${color}">
+      <div class="t-head"><span class="t-name">${esc(nodeName(ctx, n.node))}</span><span class="t-age ${stale ? 'stale' : ''}" title="${esc(fmtDateTime(r.recv || r.t))}">${fmtAge(r.recv || r.t, now)}</span></div>
+      <div class="pos">${esc(n.position || '')}</div>
+      <div class="t-big"><b>${fmt(r.thi)}</b><span class="muted">THI</span>${r.band ? `<span class="pill ${r.band}">${r.band}</span>` : ''}</div>
+      <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    </div>`);
+  });
+
+  const g = grid(root);
+  // ---- attention list ----
+  const ab = card(g, { title: 'Needs attention', sub: 'Same wording as Dad’s card', png: false });
+  ab.innerHTML = alerts.length ? '<ul class="alerts">' + alerts.map((a) => `<li class="${a.level}"><span class="ic"></span><div><b>${esc(nodeName(ctx, a.node))}:</b> ${esc(a.title)}</div><div class="fix">${esc(a.fix)}</div></li>`).join('') + '</ul>'
+    : '<p class="empty">Nothing to do. Every node is reporting and inside its limits.</p>';
+
+  // ---- shed map ----
+  const mb = card(g, { title: 'Shed map', sub: 'Latest reading at each node. Positions come from the <i>nodes</i> tab in the Sheet.' });
+  drawMap(mb, ctx, latest);
+
+  // ---- today so far ----
+  const today = C.farmDate(now);
+  const todays = store.dailyCurrent(today, now).filter((d) => d.farm_date === today);
+  const tb = card(g, { title: 'Today so far', sub: 'Farm day from 00:00 (UTC+2)', wide: true, png: false,
+    csv: () => ({ header: ['node', 'max_thi', 'h_danger_plus', 'max_temp', 'min_temp', 'max_co2', 'mean_wind', 'completeness_pct'],
+      rows: todays.map((d) => [d.node, d.thi_max, (d.h_danger || 0) + (d.h_emergency || 0), d.temp_max, d.temp_min, d.co2_max, d.wind_mean, d.completeness_pct]) }) });
+  if (!todays.length) tb.innerHTML = '<p class="empty">No readings yet today.</p>';
+  else tb.innerHTML = `<div class="tablewrap"><table class="t"><thead><tr><th>Node</th><th>Max THI</th><th>Hours danger+</th><th>Max °C</th><th>Min °C</th><th>Max CO₂</th><th>Mean airflow</th><th>Readings</th></tr></thead><tbody>${
+    todays.map((d) => `<tr><td><span style="color:${nodeColor(ctx, d.node)}">●</span> ${esc(nodeName(ctx, d.node))}</td><td>${fmt(d.thi_max)} ${d.thi_max !== null ? `<span class="pill ${C.bandOf(d.thi_max)}">${C.bandOf(d.thi_max)}</span>` : ''}</td><td>${fmt((d.h_danger || 0) + (d.h_emergency || 0))}</td><td>${fmt(d.temp_max)}</td><td>${fmt(d.temp_min)}</td><td>${d.co2_max === null ? '—' : Math.round(d.co2_max).toLocaleString()}</td><td>${d.wind_mean === null ? '—' : fmt(d.wind_mean, 2) + ' m/s'}</td><td>${d.completeness_pct === null ? '—' : fmt(d.completeness_pct, 0) + ' %'}</td></tr>`).join('')
+  }</tbody></table></div>`;
+}
+
+function metricOf(r, m) {
+  if (!r) return null;
+  return m === 'thi' ? r.thi : m === 'temp' ? r.temp : m === 'co2' ? r.co2 : m === 'rh' ? r.rh : null;
+}
+const RANGES = { thi: [60, 85], temp: [15, 35], co2: [400, 3000], rh: [20, 95] };
+const UNITS = { thi: 'THI', temp: '°C', co2: 'ppm', rh: '%' };
+
+export function drawMap(body, ctx, valueByNode, opts) {
+  opts = opts || {};
+  const metric = opts.metric || mapMetric;
+  const nodes = ctx.store.nodeList();
+  const W = 640, H = 300, m = 22;
+  const placed = nodes.map((n, i) => ({ n, x: n.x !== null && n.x !== undefined && n.x !== '' ? +n.x : (i + 0.5) / nodes.length, y: n.y !== null && n.y !== undefined && n.y !== '' ? +n.y : 0.5 }));
+  const [lo, hi] = RANGES[metric];
+  let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif" role="img" aria-label="Shed map">`;
+  s += `<rect width="${W}" height="${H}" fill="white"/>`;
+  s += `<rect x="${m}" y="${m}" width="${W - 2 * m}" height="${H - 2 * m}" rx="6" fill="#faf9f5" stroke="#b9b5aa" stroke-width="2"/>`;
+  placed.forEach((p) => {
+    const v = valueByNode instanceof Map ? metricOf(valueByNode.get(p.n.node), metric) : (valueByNode[p.n.node] !== undefined ? valueByNode[p.n.node] : null);
+    const fill = scaleColor(v, lo, hi), cx = m + p.x * (W - 2 * m), cy = m + p.y * (H - 2 * m);
+    const label = v === null ? '—' : metric === 'co2' ? Math.round(v) : (+v).toFixed(1);
+    s += `<g><circle cx="${cx}" cy="${cy}" r="32" fill="${fill}" stroke="${nodeColor(ctx, p.n.node)}" stroke-width="4"><title>${esc(nodeName(ctx, p.n.node))}: ${label} ${UNITS[metric]}</title></circle>`;
+    s += `<text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="16" font-weight="700" fill="${textOn(fill)}">${label}</text>`;
+    s += `<text x="${cx}" y="${cy + 49}" text-anchor="middle" font-size="14" fill="#333">${esc(nodeName(ctx, p.n.node))}</text></g>`;
+  });
+  s += '</svg>';
+  const btns = ['thi', 'temp', 'rh', 'co2'].map((k) => `<button data-m="${k}" aria-pressed="${k === metric}">${k === 'thi' ? 'THI' : k === 'temp' ? 'Temp' : k === 'rh' ? 'Humidity' : 'CO₂'}</button>`).join('');
+  body.innerHTML = `<div class="row"><div class="seg">${btns}</div>${opts.caption ? `<span class="muted" style="font-size:12.5px">${opts.caption}</span>` : ''}</div><div class="shedmap">${s}</div>
+    <div class="scale"><span>${lo}</span><span class="bar"></span><span>${hi} ${UNITS[metric]}</span></div>`;
+  body.querySelector('.seg').addEventListener('click', (e) => {
+    const k = e.target.dataset && e.target.dataset.m; if (!k) return;
+    if (opts.onMetric) opts.onMetric(k); else { mapMetric = k; drawMap(body, ctx, valueByNode, opts); }
+  });
+}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%230b6e5a%22/%3E%3Cpath d=%22M6 22 L16 9 L26 22 Z%22 fill=%22white%22/%3E%3C/svg%3E">
+<title>Shed Monitor</title>
+<link rel="stylesheet" href="vendor/uPlot.min.css">
+<link rel="stylesheet" href="css/site.css">
+<script src="vendor/uPlot.iife.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Shed Monitor</h1>
+    <span class="where">Layer shed · Zimbabwe · 5 nodes</span>
+  </div>
+  <div class="status-line" aria-live="polite">
+    <span class="dot" id="dot"></span>
+    <span id="fresh">Loading…</span>
+    <span id="farmclock" class="muted"></span>
+    <button id="refresh" class="icon" title="Fetch the latest data now" aria-label="Refresh">&#x21bb;</button>
+  </div>
+</header>
+<nav class="tabs" id="tabs" aria-label="Pages"></nav>
+<div class="controls" id="controls" hidden></div>
+<button id="redraw" class="redraw" hidden>New data — update the charts</button>
+<main id="page" class="page"><p class="empty">Loading…</p></main>
+<footer class="foot">
+  All times are <b>farm time</b> (Zimbabwe, UTC+2). Readings: BME280 temperature/humidity, BH1750 light, SCD41 CO₂ and Rev P airflow on the ventilation nodes.
+  · <a href="#data">Data &amp; settings</a> · <a href="../">old dashboard</a>
+</footer>
+</body>
+</html>
