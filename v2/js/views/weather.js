@@ -116,7 +116,7 @@ export function render(root, ctx) {
   shedWin.forEach((s, H) => { const o = C.outsideForHour(W, H - lag * C.HOUR_MS); if (!o || !o.past) return; const k = C.farmHour(H) >= 6 && C.farmHour(H) < 18 ? 'day' : 'night'; pts[k].xs.push(o.temp); pts[k].ys.push(s.temp); });
   const allX = pts.day.xs.concat(pts.night.xs), allY = pts.day.ys.concat(pts.night.ys);
   const lr = C.linreg(allX, allY);
-  const b3 = card(g, { title: 'Shed against outside temperature', sub: `one dot per hour${lag ? `, outside taken ${lag} h earlier` : ''} · dashed = "same as outside" · solid = best straight line` + (lr ? ` (shed ≈ ${fmt(lr.a, 1)} + ${fmt(lr.b, 2)} × outside)` : ''),
+  const b3 = card(g, { title: 'Shed against outside temperature', sub: `one dot per hour${lag ? `, outside taken ${lag} h earlier` : ''} · dashed = "same as outside" · solid = best straight line` + (lr ? ` (shed ≈ ${fmt(lr.a, 1)} ${lr.b < 0 ? '−' : '+'} ${fmt(Math.abs(lr.b), 2)} × outside)` : ''),
     csv: () => ({ header: ['outside_c', 'shed_average_c', 'day_or_night'], rows: ['day', 'night'].flatMap((k) => pts[k].xs.map((x, i) => [+x.toFixed(2), +pts[k].ys[i].toFixed(2), k])) }) });
   if (allX.length) {
     const lo = Math.min(...allX, ...allY), hi = Math.max(...allX, ...allY);
