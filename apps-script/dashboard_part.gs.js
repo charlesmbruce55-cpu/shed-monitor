@@ -427,8 +427,12 @@ function setupWeather() {
   const n = updateWeather_(92, 3);
   Logger.log('Weather set-up done: ' + n + ' hours fetched, hourly timer started.');
 }
-// hourly timer: refresh the last 2 days and the next 3
-function updateWeather() { return updateWeather_(2, 3); }
+// hourly timer: refresh the last 2 days and the next 3 (run by hand on an empty tab, it does the full set-up)
+function updateWeather() {
+  const sh = ss_().getSheetByName(TABS.WEATHER);
+  if (!sh || sh.getLastRow() < 2) return setupWeather();
+  return updateWeather_(2, 3);
+}
 function updateWeather_(pastDays, forecastDays) {
   const loc = farmLocation_();
   if (!loc) throw new Error('No farm location. Add a script file called Private with: const FARM_LOCATION = { lat: -12.34, lon: 56.78 };');

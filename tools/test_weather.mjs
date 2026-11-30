@@ -16,6 +16,14 @@ const now = Date.now();
   ok(/Private/.test(msg) && !env.ctx.__fetched, 'without FARM_LOCATION: explains how to add it, fetches nothing');
 }
 
+// ---- running updateWeather first on an empty tab does the full set-up ----
+{
+  const e2 = makeEnv();
+  e2.ctx.__fetch = (url) => openMeteoMock(url, now, 1);
+  e2.api.updateWeather();
+  ok(/past_days=92/.test(e2.ctx.__fetched[0]) && e2.ctx.__triggers.includes('updateWeather') && e2.sheets.weather.getLastRow() - 1 === 95 * 24, 'updateWeather on an empty tab = full set-up (92 days + timer)');
+}
+
 const env = makeEnv();
 const { api, ctx, sheets } = env;
 let version = 1;
