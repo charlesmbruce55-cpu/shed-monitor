@@ -4,12 +4,15 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { makeEnv } from './gs_mock.mjs';
+import { openMeteoMock } from './synth_weather.mjs';
 
 const port = +(process.argv[2] || 8765);
 const env = makeEnv();
 const rows = JSON.parse(fs.readFileSync('test/readings.json'));
 env.post(rows);
 env.api.setupDashboard();
+env.ctx.__fetch = (url) => openMeteoMock(url, Date.now());
+env.api.setupWeather();
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.csv': 'text/csv', '.svg': 'image/svg+xml' };
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');

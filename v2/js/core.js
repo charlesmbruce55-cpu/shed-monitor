@@ -351,3 +351,120 @@ function fmtAge_(min) {
   if (min < 48 * 60) return Math.round(min / 60) + ' h';
   return Math.round(min / 1440) + ' days';
 }
+
+// ---------- outside weather (Open-Meteo: free for non-commercial use, data CC BY 4.0) ----------
+// One row per UTC hour. Temperature, humidity, dew point and wind are the values AT that hour;
+// solar radiation and rain are the totals/means of the hour ENDING then (Open-Meteo convention).
+export const WEATHER_COLUMNS = ['hour_utc', 'farm_date', 'farm_hour', 'kind', 'temp_c', 'rh_pct', 'dew_c', 'wind_ms',
+  'cloud_pct', 'solar_wm2', 'rain_mm', 'thi', 'fetched_utc'];
+export const WEATHER_HOURLY = 'temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,cloud_cover,shortwave_radiation,precipitation';
+export const SHED_MODEL_MIN_HOURS = 72;
+export function weatherUrl(lat, lon, pastDays, forecastDays) {
+  return 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&hourly=' + WEATHER_HOURLY +
+    '&wind_speed_unit=ms&timezone=GMT&past_days=' + pastDays + '&forecast_days=' + forecastDays;
+}
+// Open-Meteo JSON -> weather rows (WEATHER_COLUMNS order). Hours up to now are 'past', later ones 'forecast'.
+export function weatherRows(json, nowMs) {
+  const h = json && json.hourly;
+  if (!h || !h.time) return [];
+  const col = function (k, i) { return h[k] ? numOrNull(h[k][i]) : null; };
+  const out = [], fetched = isoUtc(nowMs);
+  for (let i = 0; i < h.time.length; i++) {
+    const ms = Date.parse(String(h.time[i]).slice(0, 16) + ':00Z');
+    if (!isFinite(ms)) continue;
+    const t = col('temperature_2m', i), rh = col('relative_humidity_2m', i);
+    out.push([isoUtc(ms), farmDate(ms), farmHour(ms), ms <= nowMs ? 'past' : 'forecast', t, rh, col('dew_point_2m', i),
+      col('wind_speed_10m', i), col('cloud_cover', i), col('shortwave_radiation', i), col('precipitation', i), thiOf(t, rh), fetched]);
+  }
+  return out;
+}
+// one weather row (any source: Sheet values, API JSON) -> object
+export function weatherRec(cols, row) {
+  const g = function (c) { const i = cols.indexOf(c); return i < 0 ? null : row[i]; };
+  const t = toMs(g('hour_utc'), true);
+  if (t === null) return null;
+  return { t: t, kind: String(g('kind') || ''), temp: numOrNull(g('temp_c')), rh: numOrNull(g('rh_pct')), dew: numOrNull(g('dew_c')),
+    wind: numOrNull(g('wind_ms')), cloud: numOrNull(g('cloud_pct')), solar: numOrNull(g('solar_wm2')), rain: numOrNull(g('rain_mm')) };
+}
+// Outside conditions matched to a shed hourly bucket [H, H+1): average of the values at H and H+1,
+// and the solar/rain of the hour ending at H+1. wmap: Map(ms -> weatherRec).
+export function outsideForHour(wmap, H) {
+  const a = wmap.get(H), b = wmap.get(H + HOUR_MS);
+  if (!a || !b || a.temp === null || b.temp === null) return null;
+  const avg = function (k) { return a[k] === null || b[k] === null ? null : (a[k] + b[k]) / 2; };
+  return { temp: avg('temp'), rh: avg('rh'), dew: avg('dew'), wind: avg('wind'), solar: b.solar, rain: b.rain,
+    past: a.kind === 'past' && b.kind === 'past' };
+}
+// Magnus formula (Alduchov & Eskridge 1996 constants)
+export function dewPoint(t, rh) {
+  if (t === null || rh === null || rh <= 0) return null;
+  const g = Math.log(rh / 100) + 17.625 * t / (243.04 + t);
+  return 243.04 * g / (17.625 - g);
+}
+export function rhFromDew(t, dew) {
+  if (t === null || dew === null) return null;
+  return Math.max(1, Math.min(100, 100 * Math.exp(17.625 * dew / (243.04 + dew) - 17.625 * t / (243.04 + t))));
+}
+// Ordinary least squares, y = X b (X rows include the leading 1). Small ridge term keeps it solvable.
+export function ols(X, y) {
+  const k = X[0].length, n = X.length;
+  if (n <= k) return null;
+  const A = [], v = [];
+  for (let i = 0; i < k; i++) { A.push(new Array(k).fill(0)); v.push(0); }
+  for (let r = 0; r < n; r++) for (let i = 0; i < k; i++) { v[i] += X[r][i] * y[r]; for (let j = 0; j < k; j++) A[i][j] += X[r][i] * X[r][j]; }
+  for (let i = 1; i < k; i++) A[i][i] += 1e-6 * (A[i][i] || 1);
+  for (let c = 0; c < k; c++) {                              // Gauss-Jordan with partial pivoting
+    let p = c; for (let r = c + 1; r < k; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    if (Math.abs(A[p][c]) < 1e-12) return null;
+    let t = A[c]; A[c] = A[p]; A[p] = t; t = v[c]; v[c] = v[p]; v[p] = t;
+    for (let r = 0; r < k; r++) {
+      if (r === c) continue;
+      const f = A[r][c] / A[c][c];
+      for (let j = c; j < k; j++) A[r][j] -= f * A[c][j];
+      v[r] -= f * v[c];
+    }
+  }
+  const b = v.map(function (x, i) { return x / A[i][i]; });
+  const my = mean(y);
+  let ssr = 0, sst = 0;
+  for (let r = 0; r < n; r++) { let f = 0; for (let i = 0; i < k; i++) f += X[r][i] * b[i]; ssr += (y[r] - f) * (y[r] - f); sst += (y[r] - my) * (y[r] - my); }
+  return { b: b, n: n, r2: sst ? 1 - ssr / sst : null, rmse: Math.sqrt(ssr / n) };
+}
+// Learn how the shed's temperature follows the outside weather.
+//   shed: Map(H -> { temp, dew }) shed-average hourly means; wmap: Map(ms -> weatherRec)
+//   shed T(H) = a + b * outside T(H - lag) + c * sun(H - lag)/100 + d * wind(H)
+// Each lag from 0 to maxLag hours is fitted; the one that explains the shed best (highest R²) is kept.
+export function fitShedModel(shed, wmap, opts) {
+  opts = opts || {};
+  const maxLag = opts.maxLag === undefined ? 4 : opts.maxLag;
+  const Hs = Array.from(shed.keys()).sort(function (a, b) { return a - b; });
+  const outCache = new Map();
+  const out = function (H) { if (!outCache.has(H)) outCache.set(H, outsideForHour(wmap, H)); return outCache.get(H); };
+  const lags = [];
+  let best = null;
+  for (let L = 0; L <= maxLag; L++) {
+    const X = [], y = [], dd = [], used = [];
+    Hs.forEach(function (H) {
+      const o = out(H - L * HOUR_MS), o0 = out(H), s = shed.get(H);
+      if (!o || !o0 || !o.past || !o0.past || s.temp === null || o.temp === null || o.solar === null || o0.wind === null) return;
+      X.push([1, o.temp, o.solar / 100, o0.wind]); y.push(s.temp); used.push(H);
+      if (s.dew !== null && o0.dew !== null) dd.push(s.dew - o0.dew);
+    });
+    const f = y.length >= SHED_MODEL_MIN_HOURS ? ols(X, y) : null;
+    lags.push({ lag: L, n: y.length, r2: f ? f.r2 : null, rmse: f ? f.rmse : null });
+    if (f && (!best || f.r2 > best.f.r2 + 1e-4)) best = { L: L, f: f, dd: dd, used: used };
+  }
+  if (!best) return { ready: false, n: Math.max.apply(null, lags.map(function (l) { return l.n; })), lag: null, lags: lags, minHours: SHED_MODEL_MIN_HOURS };
+  const f = best.f;
+  return { ready: true, n: f.n, lag: best.L, lags: lags, minHours: SHED_MODEL_MIN_HOURS, a: f.b[0], b: f.b[1], c: f.b[2], d: f.b[3],
+    r2: f.r2, rmse: f.rmse, dewOffset: best.dd.length ? mean(best.dd) : 0, from: best.used[0], to: best.used[best.used.length - 1] };
+}
+// Predicted shed-average conditions for hour bucket H (works for forecast hours too).
+export function predictShed(m, wmap, H) {
+  if (!m || !m.ready) return null;
+  const o = outsideForHour(wmap, H - m.lag * HOUR_MS), o0 = outsideForHour(wmap, H);
+  if (!o || !o0 || o.temp === null || o.solar === null || o0.wind === null) return null;
+  const temp = m.a + m.b * o.temp + m.c * o.solar / 100 + m.d * o0.wind;
+  const rh = o0.dew === null ? null : rhFromDew(temp, o0.dew + m.dewOffset);
+  return { temp: temp, rh: rh, thi: rh === null ? null : thiOf(temp, rh), outside: o0 };
+}

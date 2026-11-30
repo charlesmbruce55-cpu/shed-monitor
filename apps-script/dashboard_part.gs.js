@@ -5,6 +5,7 @@
 //   - tabs: nodes, hourly, daily, events, dictionary
 //   - buildSummaries(): hourly timer, adds only the NEW readings to the hourly/daily tabs
 //   - doGet(): a read-only JSON link for the dashboard and the nightly archive
+//   - updateWeather(): hourly outside weather for the farm from Open-Meteo (weather tab)
 //
 //  ONE-OFF SET-UP (in the Apps Script editor):
 //   1. In Code.gs DELETE the old function doGet() { ... } (3 lines) - this file has the new one.
@@ -12,10 +13,17 @@
 //      It makes the tabs, starts the hourly timer and builds the summaries from all history.
 //   3. Deploy > Manage deployments > (pencil) Edit > Version: NEW VERSION > Deploy.
 //      Same web-app URL, so the gateway keeps working.
+//
+//  OUTSIDE WEATHER (one-off, after the above):
+//   4. Add a script file called Private with one line (kept out of GitHub on purpose):
+//        const FARM_LOCATION = { lat: -12.34, lon: 56.78 };     // the farm, 2 decimals is plenty
+//   5. Select setupWeather > Run > allow "connect to an external service".
+//      It makes the weather tab, fetches the last 92 days + 3-day forecast and starts an hourly timer.
+//   6. Deploy a new version again (as step 3) so the link has the weather view.
 // ======================================================================
 
 const TABS = { READINGS: 'readings', LATEST: 'latest', HOURLY: 'hourly', DAILY: 'daily',
-               NODES: 'nodes', EVENTS: 'events', DICT: 'dictionary' };
+               NODES: 'nodes', EVENTS: 'events', DICT: 'dictionary', WEATHER: 'weather' };
 const EVENT_COLUMNS = ['time_utc', 'farm_date', 'node', 'kind', 'note', 'source'];
 const API_VERSION = 3;
 
@@ -32,8 +40,17 @@ function tab_(name, headers, textCols) {
   }
   return sh;
 }
-const TEXT_COLS = { hourly: [1, 2, 3], daily: [1, 2], events: [1, 2] };
+const TEXT_COLS = { hourly: [1, 2, 3], daily: [1, 2], events: [1, 2], weather: [1, 2, 4, 13] };
 function props_() { return PropertiesService.getScriptProperties(); }
+// Write rows from startRow: grows the tab when needed (new tabs have 1,000 rows) and formats the
+// text columns of exactly these rows first, so dates stay text beyond the first 1,000 rows too.
+function write_(sh, startRow, rows, textCols) {
+  if (!rows.length) return;
+  const need = startRow + rows.length - 1, max = sh.getMaxRows();
+  if (need > max) sh.insertRowsAfter(max, Math.max(need - max, 500));
+  (textCols || []).forEach(function (c) { sh.getRange(startRow, c, rows.length, 1).setNumberFormat('@'); });
+  sh.getRange(startRow, 1, rows.length, rows[0].length).setValues(rows);
+}
 
 // ---------------- one-off set-up ----------------
 function setupDashboard() {
@@ -146,7 +163,7 @@ function buildSummaries() {
     });
     if (appendRows.length) {
       appendRows.sort(function (a, b) { return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[4] - b[4]; });
-      hs.getRange(hs.getLastRow() + 1, 1, appendRows.length, HOURLY_COLUMNS.length).setValues(appendRows);
+      write_(hs, hs.getLastRow() + 1, appendRows, TEXT_COLS.hourly);
     }
 
     // daily: recompute each touched node-day from its hourly rows
@@ -174,7 +191,7 @@ function buildSummaries() {
     });
     if (dAppend.length) {
       dAppend.sort(function (a, b) { return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[2] - b[2]; });
-      ds.getRange(ds.getLastRow() + 1, 1, dAppend.length, DAILY_COLUMNS.length).setValues(dAppend);
+      write_(ds, ds.getLastRow() + 1, dAppend, TEXT_COLS.daily);
     }
 
     // automatic events: power cuts (P flag starts / stops)
@@ -192,7 +209,7 @@ function buildSummaries() {
     });
     if (ev.length) {
       const es = tab_(TABS.EVENTS, EVENT_COLUMNS, TEXT_COLS.events);
-      es.getRange(es.getLastRow() + 1, 1, ev.length, EVENT_COLUMNS.length).setValues(ev);
+      write_(es, es.getLastRow() + 1, ev, TEXT_COLS.events);
     }
 
     p.setProperties({ lastRow: String(lastRow), recentKeys: JSON.stringify(recent),
@@ -212,6 +229,7 @@ function buildSummaries() {
 //  ?view=hourly&from=YYYY-MM-DD&to=YYYY-MM-DD&cols=a,b   (farm dates; default last 8 days)
 //  ?view=daily             all daily rows
 //  ?view=raw&from=&to=     raw readings by farm date (for the nightly archive; max 62 days)
+//  ?view=weather&from=YYYY-MM-DD&to=   outside weather by farm date (default: last 7 days + forecast)
 //  ?view=nodes | events | meta
 function doGet(e) {
   const q = (e && e.parameter) || {};
@@ -226,6 +244,7 @@ function doGet(e) {
     else if (view === 'raw') out = apiRaw_(q.from, q.to);
     else if (view === 'nodes') out = { columns: NODE_COLUMNS, rows: readNodes_().map(function (n) { return NODE_COLUMNS.map(function (c) { return n[c]; }); }) };
     else if (view === 'events') out = tableOf_(TABS.EVENTS, EVENT_COLUMNS);
+    else if (view === 'weather') out = pickCols_(apiWeather_(q.from, q.to), q.cols);
     else out = cached_('v_meta', 60, apiMeta_);
     out.ok = true;
   } catch (err) {
@@ -344,9 +363,11 @@ function apiStatus_() {
 function apiMeta_() {
   const rd = ss_().getSheetByName(TABS.READINGS);
   const hs = ss_().getSheetByName(TABS.HOURLY), ds = ss_().getSheetByName(TABS.DAILY);
+  const ws = ss_().getSheetByName(TABS.WEATHER);
   return { readings: rd ? rd.getLastRow() - 1 : 0, hourly: hs ? hs.getLastRow() - 1 : 0, daily: ds ? ds.getLastRow() - 1 : 0,
+           weather: ws ? ws.getLastRow() - 1 : 0, lastWeather: props_().getProperty('lastWeather') || '',
            lastBuild: props_().getProperty('lastBuild') || '', farmUtcOffsetH: FARM_UTC_OFFSET_H, limits: LIMITS,
-           views: ['status', 'recent', 'since', 'hourly', 'daily', 'raw', 'nodes', 'events', 'meta'] };
+           views: ['status', 'recent', 'since', 'hourly', 'daily', 'raw', 'nodes', 'events', 'weather', 'meta'] };
 }
 
 // ---------------- data dictionary tab ----------------
@@ -376,8 +397,78 @@ function writeDictionary_() {
     ['daily', 'h_co2_over', 'Hours with CO2 above 3,000 ppm', 'h'],
     ['daily', 'lag_mean_s', 'Mean delay between reading and arrival (large = gateway queue/WiFi outage)', 's'],
     ['nodes', 'x, y', 'Position on the shed plan, 0-1 from the left / from the top', ''],
-    ['events', 'kind', 'power_cut, power_back (automatic) or anything you type (note)', '']
+    ['events', 'kind', 'power_cut, power_back (automatic) or anything you type (note)', ''],
+    ['weather', 'hour_utc / farm_date / farm_hour', 'One row per hour of outside weather for the farm (Open-Meteo model, ~10 km grid, CC BY 4.0)', ''],
+    ['weather', 'kind', 'past = the model\'s estimate for an hour that has happened; forecast = not yet', ''],
+    ['weather', 'temp_c / rh_pct / dew_c', 'Outside air temperature, humidity and dew point at 2 m, at that hour', 'C / % / C'],
+    ['weather', 'wind_ms', 'Wind speed at 10 m, at that hour', 'm/s'],
+    ['weather', 'cloud_pct / solar_wm2 / rain_mm', 'Cloud cover; sunshine (mean of the hour ending then); rain in that hour', '% / W/m2 / mm'],
+    ['weather', 'thi', 'Outside THI, same formula as the shed', ''],
+    ['weather', 'fetched_utc', 'When this row was last downloaded', '']
   ];
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 4).clearContent();
   sh.getRange(2, 1, d.length, 4).setValues(d);
+}
+
+// ---------------- outside weather (Open-Meteo) ----------------
+// The farm's location is kept in a separate script file "Private" (not on GitHub):
+//   const FARM_LOCATION = { lat: -12.34, lon: 56.78 };
+function farmLocation_() {
+  if (typeof FARM_LOCATION !== 'undefined' && FARM_LOCATION && isFinite(FARM_LOCATION.lat) && isFinite(FARM_LOCATION.lon)) return FARM_LOCATION;
+  return null;
+}
+function setupWeather() {
+  tab_(TABS.WEATHER, WEATHER_COLUMNS, TEXT_COLS.weather);
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'updateWeather') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('updateWeather').timeBased().everyHours(1).create();
+  writeDictionary_();
+  const n = updateWeather_(92, 3);
+  Logger.log('Weather set-up done: ' + n + ' hours fetched, hourly timer started.');
+}
+// hourly timer: refresh the last 2 days and the next 3
+function updateWeather() { return updateWeather_(2, 3); }
+function updateWeather_(pastDays, forecastDays) {
+  const loc = farmLocation_();
+  if (!loc) throw new Error('No farm location. Add a script file called Private with: const FARM_LOCATION = { lat: -12.34, lon: 56.78 };');
+  const res = UrlFetchApp.fetch(weatherUrl(loc.lat, loc.lon, pastDays, forecastDays), { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('Open-Meteo answered ' + res.getResponseCode() + ': ' + String(res.getContentText()).slice(0, 200));
+  const fresh = weatherRows(JSON.parse(res.getContentText()), Date.now());
+  if (!fresh.length) return 0;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return 0;
+  try {
+    const sh = tab_(TABS.WEATHER, WEATHER_COLUMNS, TEXT_COLS.weather);
+    const W = WEATHER_COLUMNS.length, first = fresh[0][0];
+    // rows are kept in time order, so only the tail from the first fetched hour is rewritten
+    const n = sh.getLastRow();
+    let start = n + 1, tail = [];
+    if (n >= 2) {
+      const keys = sh.getRange(2, 1, n - 1, 1).getValues().map(function (r) { return String(r[0]); });
+      let i = keys.length;
+      while (i > 0 && (keys[i - 1] === '' || keys[i - 1] >= first)) i--;
+      start = i + 2;
+      if (start <= n) tail = sh.getRange(start, 1, n - start + 1, W).getValues();
+    }
+    const merged = {};
+    tail.forEach(function (r) { if (r[0] !== '') merged[String(r[0])] = r; });
+    fresh.forEach(function (r) { merged[r[0]] = r.map(function (v) { return v === null ? '' : v; }); });
+    const out = Object.keys(merged).sort().map(function (k) { return merged[k]; });
+    write_(sh, start, out, TEXT_COLS.weather);
+    if (start + out.length <= n) sh.getRange(start + out.length, 1, n - start - out.length + 1, W).clearContent();
+    props_().setProperty('lastWeather', isoUtc(Date.now()));
+  } finally {
+    lock.releaseLock();
+  }
+  try { CacheService.getScriptCache().removeAll(['v_meta']); } catch (e) { /* not important */ }
+  return fresh.length;
+}
+function apiWeather_(from, to) {
+  const now = Date.now();
+  const f = from || farmDate(now - 7 * DAY_MS), t = to || '9999-12-31';
+  const all = tableOf_(TABS.WEATHER, WEATHER_COLUMNS);
+  all.rows = all.rows.filter(function (r) { return String(r[1]) >= f && String(r[1]) <= t; });
+  all.from = f; all.lastWeather = props_().getProperty('lastWeather') || '';
+  return all;
 }

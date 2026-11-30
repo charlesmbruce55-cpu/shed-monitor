@@ -102,9 +102,11 @@ export class Store {
     this.daily = [];               // daily objects
     this.events = [];
     this.statusRecs = [];          // latest reading per node
+    this.weather = new Map();      // hour ms -> outside weather (API mode only)
+    this.weatherFrom = null; this.lastWeather = ''; this.weatherError = '';
     this.lastBuild = '';
     this.lastOk = 0; this.lastError = '';
-    this.t = { status: 0, hourly: 0, daily: 0, nodes: 0, csv: 0 };
+    this.t = { status: 0, hourly: 0, daily: 0, nodes: 0, csv: 0, weather: 0 };
     this.bytes = 0;
   }
 
@@ -130,12 +132,14 @@ export class Store {
     this.daily = c.daily || []; this.events = c.events || [];
     this.statusRecs = c.statusRecs || []; this.lastBuild = c.lastBuild || '';
     this.lastOk = c.lastOk || 0;
+    this.weather = new Map((c.weather || []).map((w) => [w.t, w])); this.weatherFrom = c.weatherFrom || null; this.lastWeather = c.lastWeather || '';
     return true;
   }
   async persist() {
     await kvSet('cache', { v: 2, apiUrl: this.cfg.apiUrl, mode: this.mode, nodes: this.nodes, raw: this.raw,
       hourly: Array.from(this.hourly.values()), hourlyFrom: this.hourlyFrom, daily: this.daily, events: this.events,
-      statusRecs: this.statusRecs, lastBuild: this.lastBuild, lastOk: this.lastOk });
+      statusRecs: this.statusRecs, lastBuild: this.lastBuild, lastOk: this.lastOk,
+      weather: Array.from(this.weather.values()), weatherFrom: this.weatherFrom, lastWeather: this.lastWeather });
   }
 
   addRaw(recs) {
@@ -200,6 +204,17 @@ export class Store {
     if (force || now - this.t.nodes > 30 * 60000 || !this.events.length) jobs.push(this.api({ view: 'events' }).then((j) => {
       this.events = j.rows.map((r) => { const o = objFromRow(j.columns, r); return { t: C.toMs(o.time_utc, true), node: +o.node || null, kind: o.kind, note: o.note, source: o.source }; });
     }));
+    // outside weather: back-fill once, then the last 3 days + forecast every 20 min. A failure here
+    // (e.g. the weather view not deployed yet) must not stop the rest of the dashboard.
+    const fetchWeather = (from) => this.api({ view: 'weather', from }).then((j) => {
+      j.rows.forEach((r) => { const w = C.weatherRec(j.columns, r); if (w) this.weather.set(w.t, w); });
+      this.lastWeather = j.lastWeather || ''; this.weatherError = ''; return true;
+    }).catch((e) => { this.weatherError = e.message || String(e); return false; });
+    if (!this.weatherFrom || need < this.weatherFrom) {
+      jobs.push(fetchWeather(need).then((good) => { if (good) this.weatherFrom = need; this.t.weather = now; }));
+    } else if (force || now - this.t.weather > 20 * 60000) {
+      jobs.push(fetchWeather(C.farmDate(now - 3 * C.DAY_MS)).then(() => { this.t.weather = now; }));
+    }
     await Promise.all(jobs);
     const cutoff = now - RAW_KEEP_H * C.HOUR_MS;
     this.raw = this.raw.filter((r) => r.t >= cutoff);

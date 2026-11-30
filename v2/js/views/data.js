@@ -17,6 +17,7 @@ const DICT = [
   ['flags', 'B BME280 missing · L light missing · C clock · S no CO₂ · A ADS1115 missing · W Rev P no 12 V/warming · Z not zeroed · P on battery'],
   ['hourly tab', 'One row per node per hour: readings, readings per THI band, (THI − 70) summed, CO₂ readings above 3,000, and n/mean/min/max of each measurement'],
   ['daily tab', 'One row per node per farm day: completeness, min/mean/max, hours per THI band, heat load (degree-hours above THI 70), hours above 3,000 ppm, battery, signal, delay, flag counts'],
+  ['weather tab', 'One row per hour of outside weather for the farm from Open-Meteo (a weather model, ~10 km grid, CC BY 4.0): temperature, humidity, dew point, wind, cloud, sunshine (W/m²), rain; kind = past or forecast'],
   ['farm time', 'Zimbabwe, UTC+2 (no daylight saving). Days run 00:00–24:00 farm time.']
 ];
 

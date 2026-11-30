@@ -70,6 +70,15 @@ export function lineChart(el, opts) {
       ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + width, y); ctx.stroke();
       if (h.label) { ctx.setLineDash([]); ctx.fillStyle = h.color || '#c62828'; ctx.font = `${11 * devicePixelRatio}px system-ui, sans-serif`; ctx.textAlign = 'right'; ctx.fillText(h.label, left + width - 4 * devicePixelRatio, y - top < 16 * devicePixelRatio ? y + 13 * devicePixelRatio : y - 4 * devicePixelRatio); }
     });
+    (opts.vlines || []).forEach((v) => {
+      const xv = xTime ? v.x / 1000 : v.x;
+      if (xv < u.scales.x.min || xv > u.scales.x.max) return;
+      const x = Math.round(u.valToPos(xv, 'x', true)) + 0.5;
+      ctx.strokeStyle = v.color || '#666'; ctx.lineWidth = 1.2 * devicePixelRatio;
+      ctx.setLineDash([3 * devicePixelRatio, 3 * devicePixelRatio]);
+      ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, top + height); ctx.stroke();
+      if (v.label) { ctx.setLineDash([]); ctx.fillStyle = v.color || '#666'; ctx.font = `${11 * devicePixelRatio}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.fillText(v.label, x + 4 * devicePixelRatio, top + 12 * devicePixelRatio); }
+    });
     ctx.restore();
   };
   const width = Math.max(260, el.clientWidth || 600);
@@ -178,6 +187,12 @@ export function scatter(el, opts) {
   const line = (x1_, y1_, x2_, y2_, color, label) => { ctx.save(); ctx.strokeStyle = color; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x1_, y1_); ctx.lineTo(x2_, y2_); ctx.stroke(); if (label) { ctx.fillStyle = color; ctx.textAlign = 'right'; ctx.fillText(label, Math.max(x1_, x2_) - 4, Math.min(y1_, y2_) + 12); } ctx.restore(); };
   (opts.hlines || []).forEach((h) => line(m.l, py(h.y), W - m.r, py(h.y), h.color, h.label));
   (opts.vlines || []).forEach((v) => line(px(v.x), m.t, px(v.x), H - m.b, v.color, v.label));
+  // straight lines given by their ends in data units, e.g. a fitted line or y = x
+  (opts.lines || []).forEach((l) => {
+    ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, W - m.l - m.r, H - m.t - m.b); ctx.clip();
+    ctx.strokeStyle = l.color; ctx.lineWidth = l.width || 1.5; ctx.setLineDash(l.dash || []);
+    ctx.beginPath(); ctx.moveTo(px(l.x0), py(l.y0)); ctx.lineTo(px(l.x1), py(l.y1)); ctx.stroke(); ctx.restore();
+  });
   opts.series.forEach((s) => {
     ctx.fillStyle = s.color; ctx.globalAlpha = 0.55;
     s.xs.forEach((x, i) => { const y = s.ys[i]; if (x === null || y === null) return; ctx.beginPath(); ctx.arc(px(x), py(y), 2.6, 0, 6.283); ctx.fill(); });

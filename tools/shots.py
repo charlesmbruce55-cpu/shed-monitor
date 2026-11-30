@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 
 mode = sys.argv[1] if len(sys.argv) > 1 else 'api'
 sizes = sys.argv[2] if len(sys.argv) > 2 else 'both'
-pages = ['now', 'heat', 'air', 'shed', 'quality', 'health', 'data']
+pages = ['now', 'heat', 'air', 'shed', 'weather', 'quality', 'health', 'data']
 cfg = {'apiUrl': 'http://localhost:8765/api', 'csvUrl': ''} if mode == 'api' else {'apiUrl': '', 'csvUrl': 'http://localhost:8765/test/readings.csv'}
 views = {'desktop': (1280, 900), 'phone': (390, 844)}
 errors = []

@@ -2,7 +2,7 @@
 """Nightly archive: copy the Sheet's data into data/ as plain CSV files (run by GitHub Actions).
 
   data/daily.csv            all daily rows (rewritten each night)
-  data/nodes.csv, events.csv
+  data/nodes.csv, events.csv, weather.csv
   data/hourly/YYYY-MM.csv   hourly rows per month
   data/raw/YYYY-MM.csv      every reading per month (farm dates)
 
@@ -67,6 +67,12 @@ def main():
     for v in ('nodes', 'events'):
         t = get(base, view=v)
         write(os.path.join(DATA, f'{v}.csv'), t['columns'], t['rows'])
+    try:   # outside weather (only once setupWeather has been run in the Sheet)
+        w = get(base, view='weather', **{'from': '2000-01-01'})
+        if w['rows']:
+            write(os.path.join(DATA, 'weather.csv'), w['columns'], w['rows'])
+    except Exception as e:
+        print('  weather skipped:', e)
     if not daily['rows']:
         return
     dates = sorted(str(r[1])[:10] for r in daily['rows'])
@@ -106,6 +112,7 @@ Times ending in `Z` are UTC; `farm_date` / `farm_hour` are farm time (Zimbabwe, 
 | `raw/YYYY-MM.csv` | reading | exactly as the gateway delivered it (the readings tab) |
 | `nodes.csv` | node | names, intervals, positions on the shed plan |
 | `events.csv` | event | power cuts (automatic) and notes |
+| `weather.csv` | hour | outside weather for the farm (Open-Meteo model, CC BY 4.0): `kind` = past or forecast |
 
 Column meanings: see the `dictionary` tab in the Sheet or the Data page of the dashboard.
 Quick start (Python): `pd.read_csv('data/daily.csv')`.

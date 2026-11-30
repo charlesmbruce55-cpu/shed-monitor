@@ -360,6 +360,123 @@ function fmtAge_(min) {
   return Math.round(min / 1440) + ' days';
 }
 
+// ---------- outside weather (Open-Meteo: free for non-commercial use, data CC BY 4.0) ----------
+// One row per UTC hour. Temperature, humidity, dew point and wind are the values AT that hour;
+// solar radiation and rain are the totals/means of the hour ENDING then (Open-Meteo convention).
+const WEATHER_COLUMNS = ['hour_utc', 'farm_date', 'farm_hour', 'kind', 'temp_c', 'rh_pct', 'dew_c', 'wind_ms',
+  'cloud_pct', 'solar_wm2', 'rain_mm', 'thi', 'fetched_utc'];
+const WEATHER_HOURLY = 'temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,cloud_cover,shortwave_radiation,precipitation';
+const SHED_MODEL_MIN_HOURS = 72;
+function weatherUrl(lat, lon, pastDays, forecastDays) {
+  return 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&hourly=' + WEATHER_HOURLY +
+    '&wind_speed_unit=ms&timezone=GMT&past_days=' + pastDays + '&forecast_days=' + forecastDays;
+}
+// Open-Meteo JSON -> weather rows (WEATHER_COLUMNS order). Hours up to now are 'past', later ones 'forecast'.
+function weatherRows(json, nowMs) {
+  const h = json && json.hourly;
+  if (!h || !h.time) return [];
+  const col = function (k, i) { return h[k] ? numOrNull(h[k][i]) : null; };
+  const out = [], fetched = isoUtc(nowMs);
+  for (let i = 0; i < h.time.length; i++) {
+    const ms = Date.parse(String(h.time[i]).slice(0, 16) + ':00Z');
+    if (!isFinite(ms)) continue;
+    const t = col('temperature_2m', i), rh = col('relative_humidity_2m', i);
+    out.push([isoUtc(ms), farmDate(ms), farmHour(ms), ms <= nowMs ? 'past' : 'forecast', t, rh, col('dew_point_2m', i),
+      col('wind_speed_10m', i), col('cloud_cover', i), col('shortwave_radiation', i), col('precipitation', i), thiOf(t, rh), fetched]);
+  }
+  return out;
+}
+// one weather row (any source: Sheet values, API JSON) -> object
+function weatherRec(cols, row) {
+  const g = function (c) { const i = cols.indexOf(c); return i < 0 ? null : row[i]; };
+  const t = toMs(g('hour_utc'), true);
+  if (t === null) return null;
+  return { t: t, kind: String(g('kind') || ''), temp: numOrNull(g('temp_c')), rh: numOrNull(g('rh_pct')), dew: numOrNull(g('dew_c')),
+    wind: numOrNull(g('wind_ms')), cloud: numOrNull(g('cloud_pct')), solar: numOrNull(g('solar_wm2')), rain: numOrNull(g('rain_mm')) };
+}
+// Outside conditions matched to a shed hourly bucket [H, H+1): average of the values at H and H+1,
+// and the solar/rain of the hour ending at H+1. wmap: Map(ms -> weatherRec).
+function outsideForHour(wmap, H) {
+  const a = wmap.get(H), b = wmap.get(H + HOUR_MS);
+  if (!a || !b || a.temp === null || b.temp === null) return null;
+  const avg = function (k) { return a[k] === null || b[k] === null ? null : (a[k] + b[k]) / 2; };
+  return { temp: avg('temp'), rh: avg('rh'), dew: avg('dew'), wind: avg('wind'), solar: b.solar, rain: b.rain,
+    past: a.kind === 'past' && b.kind === 'past' };
+}
+// Magnus formula (Alduchov & Eskridge 1996 constants)
+function dewPoint(t, rh) {
+  if (t === null || rh === null || rh <= 0) return null;
+  const g = Math.log(rh / 100) + 17.625 * t / (243.04 + t);
+  return 243.04 * g / (17.625 - g);
+}
+function rhFromDew(t, dew) {
+  if (t === null || dew === null) return null;
+  return Math.max(1, Math.min(100, 100 * Math.exp(17.625 * dew / (243.04 + dew) - 17.625 * t / (243.04 + t))));
+}
+// Ordinary least squares, y = X b (X rows include the leading 1). Small ridge term keeps it solvable.
+function ols(X, y) {
+  const k = X[0].length, n = X.length;
+  if (n <= k) return null;
+  const A = [], v = [];
+  for (let i = 0; i < k; i++) { A.push(new Array(k).fill(0)); v.push(0); }
+  for (let r = 0; r < n; r++) for (let i = 0; i < k; i++) { v[i] += X[r][i] * y[r]; for (let j = 0; j < k; j++) A[i][j] += X[r][i] * X[r][j]; }
+  for (let i = 1; i < k; i++) A[i][i] += 1e-6 * (A[i][i] || 1);
+  for (let c = 0; c < k; c++) {                              // Gauss-Jordan with partial pivoting
+    let p = c; for (let r = c + 1; r < k; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    if (Math.abs(A[p][c]) < 1e-12) return null;
+    let t = A[c]; A[c] = A[p]; A[p] = t; t = v[c]; v[c] = v[p]; v[p] = t;
+    for (let r = 0; r < k; r++) {
+      if (r === c) continue;
+      const f = A[r][c] / A[c][c];
+      for (let j = c; j < k; j++) A[r][j] -= f * A[c][j];
+      v[r] -= f * v[c];
+    }
+  }
+  const b = v.map(function (x, i) { return x / A[i][i]; });
+  const my = mean(y);
+  let ssr = 0, sst = 0;
+  for (let r = 0; r < n; r++) { let f = 0; for (let i = 0; i < k; i++) f += X[r][i] * b[i]; ssr += (y[r] - f) * (y[r] - f); sst += (y[r] - my) * (y[r] - my); }
+  return { b: b, n: n, r2: sst ? 1 - ssr / sst : null, rmse: Math.sqrt(ssr / n) };
+}
+// Learn how the shed's temperature follows the outside weather.
+//   shed: Map(H -> { temp, dew }) shed-average hourly means; wmap: Map(ms -> weatherRec)
+//   shed T(H) = a + b * outside T(H - lag) + c * sun(H - lag)/100 + d * wind(H)
+// Each lag from 0 to maxLag hours is fitted; the one that explains the shed best (highest R²) is kept.
+function fitShedModel(shed, wmap, opts) {
+  opts = opts || {};
+  const maxLag = opts.maxLag === undefined ? 4 : opts.maxLag;
+  const Hs = Array.from(shed.keys()).sort(function (a, b) { return a - b; });
+  const outCache = new Map();
+  const out = function (H) { if (!outCache.has(H)) outCache.set(H, outsideForHour(wmap, H)); return outCache.get(H); };
+  const lags = [];
+  let best = null;
+  for (let L = 0; L <= maxLag; L++) {
+    const X = [], y = [], dd = [], used = [];
+    Hs.forEach(function (H) {
+      const o = out(H - L * HOUR_MS), o0 = out(H), s = shed.get(H);
+      if (!o || !o0 || !o.past || !o0.past || s.temp === null || o.temp === null || o.solar === null || o0.wind === null) return;
+      X.push([1, o.temp, o.solar / 100, o0.wind]); y.push(s.temp); used.push(H);
+      if (s.dew !== null && o0.dew !== null) dd.push(s.dew - o0.dew);
+    });
+    const f = y.length >= SHED_MODEL_MIN_HOURS ? ols(X, y) : null;
+    lags.push({ lag: L, n: y.length, r2: f ? f.r2 : null, rmse: f ? f.rmse : null });
+    if (f && (!best || f.r2 > best.f.r2 + 1e-4)) best = { L: L, f: f, dd: dd, used: used };
+  }
+  if (!best) return { ready: false, n: Math.max.apply(null, lags.map(function (l) { return l.n; })), lag: null, lags: lags, minHours: SHED_MODEL_MIN_HOURS };
+  const f = best.f;
+  return { ready: true, n: f.n, lag: best.L, lags: lags, minHours: SHED_MODEL_MIN_HOURS, a: f.b[0], b: f.b[1], c: f.b[2], d: f.b[3],
+    r2: f.r2, rmse: f.rmse, dewOffset: best.dd.length ? mean(best.dd) : 0, from: best.used[0], to: best.used[best.used.length - 1] };
+}
+// Predicted shed-average conditions for hour bucket H (works for forecast hours too).
+function predictShed(m, wmap, H) {
+  if (!m || !m.ready) return null;
+  const o = outsideForHour(wmap, H - m.lag * HOUR_MS), o0 = outsideForHour(wmap, H);
+  if (!o || !o0 || o.temp === null || o.solar === null || o0.wind === null) return null;
+  const temp = m.a + m.b * o.temp + m.c * o.solar / 100 + m.d * o0.wind;
+  const rh = o0.dew === null ? null : rhFromDew(temp, o0.dew + m.dewOffset);
+  return { temp: temp, rh: rh, thi: rh === null ? null : thiOf(temp, rh), outside: o0 };
+}
+
 // ======================================================================
 //  Sheet-side part of Dashboard.gs (the shared core above is generated)
 // ======================================================================
@@ -367,6 +484,7 @@ function fmtAge_(min) {
 //   - tabs: nodes, hourly, daily, events, dictionary
 //   - buildSummaries(): hourly timer, adds only the NEW readings to the hourly/daily tabs
 //   - doGet(): a read-only JSON link for the dashboard and the nightly archive
+//   - updateWeather(): hourly outside weather for the farm from Open-Meteo (weather tab)
 //
 //  ONE-OFF SET-UP (in the Apps Script editor):
 //   1. In Code.gs DELETE the old function doGet() { ... } (3 lines) - this file has the new one.
@@ -374,10 +492,17 @@ function fmtAge_(min) {
 //      It makes the tabs, starts the hourly timer and builds the summaries from all history.
 //   3. Deploy > Manage deployments > (pencil) Edit > Version: NEW VERSION > Deploy.
 //      Same web-app URL, so the gateway keeps working.
+//
+//  OUTSIDE WEATHER (one-off, after the above):
+//   4. Add a script file called Private with one line (kept out of GitHub on purpose):
+//        const FARM_LOCATION = { lat: -12.34, lon: 56.78 };     // the farm, 2 decimals is plenty
+//   5. Select setupWeather > Run > allow "connect to an external service".
+//      It makes the weather tab, fetches the last 92 days + 3-day forecast and starts an hourly timer.
+//   6. Deploy a new version again (as step 3) so the link has the weather view.
 // ======================================================================
 
 const TABS = { READINGS: 'readings', LATEST: 'latest', HOURLY: 'hourly', DAILY: 'daily',
-               NODES: 'nodes', EVENTS: 'events', DICT: 'dictionary' };
+               NODES: 'nodes', EVENTS: 'events', DICT: 'dictionary', WEATHER: 'weather' };
 const EVENT_COLUMNS = ['time_utc', 'farm_date', 'node', 'kind', 'note', 'source'];
 const API_VERSION = 3;
 
@@ -394,8 +519,17 @@ function tab_(name, headers, textCols) {
   }
   return sh;
 }
-const TEXT_COLS = { hourly: [1, 2, 3], daily: [1, 2], events: [1, 2] };
+const TEXT_COLS = { hourly: [1, 2, 3], daily: [1, 2], events: [1, 2], weather: [1, 2, 4, 13] };
 function props_() { return PropertiesService.getScriptProperties(); }
+// Write rows from startRow: grows the tab when needed (new tabs have 1,000 rows) and formats the
+// text columns of exactly these rows first, so dates stay text beyond the first 1,000 rows too.
+function write_(sh, startRow, rows, textCols) {
+  if (!rows.length) return;
+  const need = startRow + rows.length - 1, max = sh.getMaxRows();
+  if (need > max) sh.insertRowsAfter(max, Math.max(need - max, 500));
+  (textCols || []).forEach(function (c) { sh.getRange(startRow, c, rows.length, 1).setNumberFormat('@'); });
+  sh.getRange(startRow, 1, rows.length, rows[0].length).setValues(rows);
+}
 
 // ---------------- one-off set-up ----------------
 function setupDashboard() {
@@ -508,7 +642,7 @@ function buildSummaries() {
     });
     if (appendRows.length) {
       appendRows.sort(function (a, b) { return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[4] - b[4]; });
-      hs.getRange(hs.getLastRow() + 1, 1, appendRows.length, HOURLY_COLUMNS.length).setValues(appendRows);
+      write_(hs, hs.getLastRow() + 1, appendRows, TEXT_COLS.hourly);
     }
 
     // daily: recompute each touched node-day from its hourly rows
@@ -536,7 +670,7 @@ function buildSummaries() {
     });
     if (dAppend.length) {
       dAppend.sort(function (a, b) { return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[2] - b[2]; });
-      ds.getRange(ds.getLastRow() + 1, 1, dAppend.length, DAILY_COLUMNS.length).setValues(dAppend);
+      write_(ds, ds.getLastRow() + 1, dAppend, TEXT_COLS.daily);
     }
 
     // automatic events: power cuts (P flag starts / stops)
@@ -554,7 +688,7 @@ function buildSummaries() {
     });
     if (ev.length) {
       const es = tab_(TABS.EVENTS, EVENT_COLUMNS, TEXT_COLS.events);
-      es.getRange(es.getLastRow() + 1, 1, ev.length, EVENT_COLUMNS.length).setValues(ev);
+      write_(es, es.getLastRow() + 1, ev, TEXT_COLS.events);
     }
 
     p.setProperties({ lastRow: String(lastRow), recentKeys: JSON.stringify(recent),
@@ -574,6 +708,7 @@ function buildSummaries() {
 //  ?view=hourly&from=YYYY-MM-DD&to=YYYY-MM-DD&cols=a,b   (farm dates; default last 8 days)
 //  ?view=daily             all daily rows
 //  ?view=raw&from=&to=     raw readings by farm date (for the nightly archive; max 62 days)
+//  ?view=weather&from=YYYY-MM-DD&to=   outside weather by farm date (default: last 7 days + forecast)
 //  ?view=nodes | events | meta
 function doGet(e) {
   const q = (e && e.parameter) || {};
@@ -588,6 +723,7 @@ function doGet(e) {
     else if (view === 'raw') out = apiRaw_(q.from, q.to);
     else if (view === 'nodes') out = { columns: NODE_COLUMNS, rows: readNodes_().map(function (n) { return NODE_COLUMNS.map(function (c) { return n[c]; }); }) };
     else if (view === 'events') out = tableOf_(TABS.EVENTS, EVENT_COLUMNS);
+    else if (view === 'weather') out = pickCols_(apiWeather_(q.from, q.to), q.cols);
     else out = cached_('v_meta', 60, apiMeta_);
     out.ok = true;
   } catch (err) {
@@ -706,9 +842,11 @@ function apiStatus_() {
 function apiMeta_() {
   const rd = ss_().getSheetByName(TABS.READINGS);
   const hs = ss_().getSheetByName(TABS.HOURLY), ds = ss_().getSheetByName(TABS.DAILY);
+  const ws = ss_().getSheetByName(TABS.WEATHER);
   return { readings: rd ? rd.getLastRow() - 1 : 0, hourly: hs ? hs.getLastRow() - 1 : 0, daily: ds ? ds.getLastRow() - 1 : 0,
+           weather: ws ? ws.getLastRow() - 1 : 0, lastWeather: props_().getProperty('lastWeather') || '',
            lastBuild: props_().getProperty('lastBuild') || '', farmUtcOffsetH: FARM_UTC_OFFSET_H, limits: LIMITS,
-           views: ['status', 'recent', 'since', 'hourly', 'daily', 'raw', 'nodes', 'events', 'meta'] };
+           views: ['status', 'recent', 'since', 'hourly', 'daily', 'raw', 'nodes', 'events', 'weather', 'meta'] };
 }
 
 // ---------------- data dictionary tab ----------------
@@ -738,8 +876,78 @@ function writeDictionary_() {
     ['daily', 'h_co2_over', 'Hours with CO2 above 3,000 ppm', 'h'],
     ['daily', 'lag_mean_s', 'Mean delay between reading and arrival (large = gateway queue/WiFi outage)', 's'],
     ['nodes', 'x, y', 'Position on the shed plan, 0-1 from the left / from the top', ''],
-    ['events', 'kind', 'power_cut, power_back (automatic) or anything you type (note)', '']
+    ['events', 'kind', 'power_cut, power_back (automatic) or anything you type (note)', ''],
+    ['weather', 'hour_utc / farm_date / farm_hour', 'One row per hour of outside weather for the farm (Open-Meteo model, ~10 km grid, CC BY 4.0)', ''],
+    ['weather', 'kind', 'past = the model\'s estimate for an hour that has happened; forecast = not yet', ''],
+    ['weather', 'temp_c / rh_pct / dew_c', 'Outside air temperature, humidity and dew point at 2 m, at that hour', 'C / % / C'],
+    ['weather', 'wind_ms', 'Wind speed at 10 m, at that hour', 'm/s'],
+    ['weather', 'cloud_pct / solar_wm2 / rain_mm', 'Cloud cover; sunshine (mean of the hour ending then); rain in that hour', '% / W/m2 / mm'],
+    ['weather', 'thi', 'Outside THI, same formula as the shed', ''],
+    ['weather', 'fetched_utc', 'When this row was last downloaded', '']
   ];
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 4).clearContent();
   sh.getRange(2, 1, d.length, 4).setValues(d);
+}
+
+// ---------------- outside weather (Open-Meteo) ----------------
+// The farm's location is kept in a separate script file "Private" (not on GitHub):
+//   const FARM_LOCATION = { lat: -12.34, lon: 56.78 };
+function farmLocation_() {
+  if (typeof FARM_LOCATION !== 'undefined' && FARM_LOCATION && isFinite(FARM_LOCATION.lat) && isFinite(FARM_LOCATION.lon)) return FARM_LOCATION;
+  return null;
+}
+function setupWeather() {
+  tab_(TABS.WEATHER, WEATHER_COLUMNS, TEXT_COLS.weather);
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'updateWeather') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('updateWeather').timeBased().everyHours(1).create();
+  writeDictionary_();
+  const n = updateWeather_(92, 3);
+  Logger.log('Weather set-up done: ' + n + ' hours fetched, hourly timer started.');
+}
+// hourly timer: refresh the last 2 days and the next 3
+function updateWeather() { return updateWeather_(2, 3); }
+function updateWeather_(pastDays, forecastDays) {
+  const loc = farmLocation_();
+  if (!loc) throw new Error('No farm location. Add a script file called Private with: const FARM_LOCATION = { lat: -12.34, lon: 56.78 };');
+  const res = UrlFetchApp.fetch(weatherUrl(loc.lat, loc.lon, pastDays, forecastDays), { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('Open-Meteo answered ' + res.getResponseCode() + ': ' + String(res.getContentText()).slice(0, 200));
+  const fresh = weatherRows(JSON.parse(res.getContentText()), Date.now());
+  if (!fresh.length) return 0;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return 0;
+  try {
+    const sh = tab_(TABS.WEATHER, WEATHER_COLUMNS, TEXT_COLS.weather);
+    const W = WEATHER_COLUMNS.length, first = fresh[0][0];
+    // rows are kept in time order, so only the tail from the first fetched hour is rewritten
+    const n = sh.getLastRow();
+    let start = n + 1, tail = [];
+    if (n >= 2) {
+      const keys = sh.getRange(2, 1, n - 1, 1).getValues().map(function (r) { return String(r[0]); });
+      let i = keys.length;
+      while (i > 0 && (keys[i - 1] === '' || keys[i - 1] >= first)) i--;
+      start = i + 2;
+      if (start <= n) tail = sh.getRange(start, 1, n - start + 1, W).getValues();
+    }
+    const merged = {};
+    tail.forEach(function (r) { if (r[0] !== '') merged[String(r[0])] = r; });
+    fresh.forEach(function (r) { merged[r[0]] = r.map(function (v) { return v === null ? '' : v; }); });
+    const out = Object.keys(merged).sort().map(function (k) { return merged[k]; });
+    write_(sh, start, out, TEXT_COLS.weather);
+    if (start + out.length <= n) sh.getRange(start + out.length, 1, n - start - out.length + 1, W).clearContent();
+    props_().setProperty('lastWeather', isoUtc(Date.now()));
+  } finally {
+    lock.releaseLock();
+  }
+  try { CacheService.getScriptCache().removeAll(['v_meta']); } catch (e) { /* not important */ }
+  return fresh.length;
+}
+function apiWeather_(from, to) {
+  const now = Date.now();
+  const f = from || farmDate(now - 7 * DAY_MS), t = to || '9999-12-31';
+  const all = tableOf_(TABS.WEATHER, WEATHER_COLUMNS);
+  all.rows = all.rows.filter(function (r) { return String(r[1]) >= f && String(r[1]) <= t; });
+  all.from = f; all.lastWeather = props_().getProperty('lastWeather') || '';
+  return all;
 }

@@ -7,6 +7,7 @@ import * as now from './views/now.js';
 import * as heat from './views/heat.js';
 import * as air from './views/air.js';
 import * as shed from './views/shed.js';
+import * as weather from './views/weather.js';
 import * as quality from './views/quality.js';
 import * as health from './views/health.js';
 import * as dataPage from './views/data.js';
@@ -16,6 +17,7 @@ const PAGES = [
   { id: 'heat', label: 'Heat stress', view: heat, usesWindow: true },
   { id: 'air', label: 'Air & CO₂', view: air, usesWindow: true },
   { id: 'shed', label: 'Across the shed', view: shed, usesWindow: true },
+  { id: 'weather', label: 'Weather', view: weather, usesWindow: true },
   { id: 'quality', label: 'Quality control', view: quality, usesWindow: true },
   { id: 'health', label: 'System health', view: health, usesWindow: true, auto: true },
   { id: 'data', label: 'Data', view: dataPage, usesWindow: false }

@@ -21,6 +21,7 @@ them in the browser. Until the link is set, it falls back to the published CSV (
 ```
 node tools/synth.mjs 30          # 30 days of realistic fake readings -> test/
 node tools/test_gs.mjs           # real Code.gs doPost + Dashboard.gs against a mock Sheet
+node tools/test_weather.mjs      # weather tab, hourly update, weather view, and the shed-vs-outside model
 node tools/mock_api.mjs 8765     # serve the site + mock JSON link, then open http://localhost:8765/v2/
 python3 tools/shots.py api both  # screenshots of every page (desktop + phone)
 ```
