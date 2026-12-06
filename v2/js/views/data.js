@@ -33,7 +33,7 @@ export function render(root, ctx) {
     ${store.lastBuild ? `<br>Sheet summaries last built: ${esc(fmtDateTime(Date.parse(store.lastBuild)))} farm time` : ''}${store.lastError ? `<br><b style="color:var(--bad)">Last error: ${esc(store.lastError)}</b>` : ''}</p>
     <label style="font-size:13px">Live link (the Sheet's web-app <code>/exec</code> URL, after <i>Dashboard.gs</i> is set up)<input type="url" id="api" value="${esc(store.cfg.apiUrl)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
     <label style="font-size:13px;display:block;margin-top:8px">Published CSV of the readings tab (fallback)<input type="url" id="csv" value="${esc(store.cfg.csvUrl)}"></label>
-    <label style="font-size:13px;display:block;margin-top:8px">Start date: hide readings before this farm date (e.g. UK bench tests) <input type="text" id="start" value="${esc(store.cfg.startDate || '')}" placeholder="YYYY-MM-DD" style="width:130px"></label>
+    <label style="font-size:13px;display:block;margin-top:8px">Start (installation): hide readings before this farm date/time, e.g. UK bench tests <input type="text" id="start" value="${esc(store.cfg.startDate || '')}" placeholder="YYYY-MM-DD HH:MM" style="width:150px"></label>
     <div class="row" style="margin-top:10px"><button class="btn primary" id="save">Save &amp; reload</button><button class="btn" id="test">Test the live link</button><button class="btn" id="clear">Clear cached data</button><span id="msg" class="muted" style="font-size:13px"></span></div>`;
   sb.querySelector('#save').addEventListener('click', () => {
     saveConfig({ apiUrl: sb.querySelector('#api').value.trim(), csvUrl: sb.querySelector('#csv').value.trim(), startDate: sb.querySelector('#start').value.trim() });

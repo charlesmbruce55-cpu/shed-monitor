@@ -260,9 +260,15 @@ export class Store {
     this.raw.forEach((r) => { const x = m.get(r.node); if (!x || (r.recv || r.t) > (x.recv || x.t)) m.set(r.node, r); });
     return m;
   }
-  alerts(now) {
+  // since: the installation time; a node whose newest reading is older than that is "not installed yet"
+  alerts(now, since) {
     const out = [];
-    this.latest().forEach((r, node) => { if (this.meta(node)) C.alertsFor(r, this.meta(node), now).forEach((a) => out.push(a)); });
+    this.latest().forEach((r, node) => {
+      const m = this.meta(node);
+      if (!m) return;
+      if (since && (r.recv || r.t) < since) { out.push({ level: 'info', node: +node, title: 'Not installed yet', fix: 'Waiting for its first reading from the shed.' }); return; }
+      C.alertsFor(r, m, now).forEach((a) => out.push(a));
+    });
     const order = { bad: 0, warn: 1, info: 2 };
     return out.sort((a, b) => order[a.level] - order[b.level] || a.node - b.node);
   }

@@ -5,13 +5,24 @@ import { NODE_COLORS, cardToPng, esc } from '../charts.js';
 export const WINDOWS = { '24h': 1, '7d': 7, '30d': 30, all: null };
 
 // "startDate" (Data page) hides everything before the farm installation, e.g. UK bench tests
-export function startMs(ctx) { const s = ctx.store.cfg.startDate; return /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? C.farmDayStartMs(s) : 0; }
+// accepts "YYYY-MM-DD" or "YYYY-MM-DD HH:MM" (farm time)
+export function startMs(ctx) {
+  const m = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{1,2}):(\d{2}))?$/.exec(String(ctx.store.cfg.startDate || '').trim());
+  return m ? C.farmDayStartMs(m[1]) + ((+m[2] || 0) * 60 + (+m[3] || 0)) * 60000 : 0;
+}
+// day-by-day charts start on the first WHOLE farm day after the start time (no part days)
+export function startDayMs(ctx) {
+  const s = startMs(ctx);
+  if (!s) return 0;
+  const d0 = C.farmDayStartMs(C.farmDate(s));
+  return d0 === s ? s : d0 + C.DAY_MS;
+}
 export function winFrom(ctx) {
   const d = WINDOWS[ctx.state.win];
   return Math.max(startMs(ctx), d ? ctx.now - d * C.DAY_MS : ctx.store.firstTime());
 }
 // day-by-day charts need more than one day: with the 24 h window they show the last 7 days
-export function dailyFrom(ctx) { return ctx.state.win === '24h' ? Math.max(startMs(ctx), Math.min(winFrom(ctx), ctx.now - 7 * C.DAY_MS)) : winFrom(ctx); }
+export function dailyFrom(ctx) { return Math.max(startDayMs(ctx), ctx.state.win === '24h' ? Math.min(winFrom(ctx), ctx.now - 7 * C.DAY_MS) : winFrom(ctx)); }
 export function dailyNote(ctx) { return ctx.state.win === '24h' ? ' · last 7 days' : ''; }
 // which resolution a time chart should use for the current window
 export function resFor(ctx) {

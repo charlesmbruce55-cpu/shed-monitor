@@ -1,15 +1,17 @@
 // NOW: is everything OK? One glance for Charles and Dad.
 import * as C from '../core.js';
 import { fmt, fmtAge, fmtDateTime, esc, scaleColor, textOn } from '../charts.js';
-import { card, grid, nodeColor, nodeName } from './common.js';
+import { card, grid, nodeColor, nodeName, startMs } from './common.js';
 
 let mapMetric = 'thi';
 
 export function render(root, ctx) {
   const { store, now } = ctx;
   const nodes = store.nodeList();
-  const latest = store.latest();
-  const alerts = store.alerts(now);
+  const start = startMs(ctx);
+  // readings from before the installation (UK bench tests) don't count as "latest"
+  const latest = new Map(Array.from(store.latest()).filter(([, r]) => (r.recv || r.t) >= start));
+  const alerts = store.alerts(now, start);
   const bad = alerts.filter((a) => a.level === 'bad').length, warn = alerts.filter((a) => a.level === 'warn').length;
 
   // ---- banner ----
@@ -24,7 +26,7 @@ export function render(root, ctx) {
   nodes.forEach((n) => {
     const r = latest.get(n.node);
     const color = nodeColor(ctx, n.node);
-    if (!r) { tiles.insertAdjacentHTML('beforeend', `<div class="tile" style="--c:${color}"><div class="t-head"><span class="t-name">${esc(nodeName(ctx, n.node))}</span><span class="t-age stale">no data yet</span></div><div class="pos">${esc(n.position || '')}</div></div>`); return; }
+    if (!r) { tiles.insertAdjacentHTML('beforeend', `<div class="tile" style="--c:${color}"><div class="t-head"><span class="t-name">${esc(nodeName(ctx, n.node))}</span><span class="t-age stale">${start ? 'not installed yet' : 'no data yet'}</span></div><div class="pos">${esc(n.position || '')}</div></div>`); return; }
     const age = now - (r.recv || r.t);
     const stale = age > (3 * (+n.interval_min || 10) + 10) * 60000;
     const rows = [['Temperature', fmt(r.temp) + ' °C'], ['Humidity', fmt(r.rh, 0) + ' %']];
