@@ -30,7 +30,7 @@ export function render(root, ctx) {
   const g = grid(root);
   // ---- CO2 over time ----
   const co2 = timeSeries(ctx, { field: 'co2', stat: 'mean', dailyCol: 'co2_mean', nodes: vents });
-  const b1 = card(g, { title: 'CO₂', sub: `${RES_LABEL[co2.res]} · red line: 3,000 ppm limit · grey: outdoor air`, wide: true, csv: seriesCsv(co2, 'ppm'), note: zoneKey('co2') });
+  const b1 = card(g, { title: 'CO₂', sub: `${RES_LABEL[co2.res]} · red line: 3,000 ppm welfare limit · ISA Brown guide max 2,500 ppm · grey: outdoor air`, wide: true, csv: seriesCsv(co2, 'ppm'), note: zoneKey('co2') });
   if (co2.series.length) lineChart(b1, { xs: co2.xs, series: co2.series, height: 260, unit: 'ppm', decimals: 0, yMin: 0, bands: ZONES.co2,
     hlines: [{ y: C.LIMITS.co2.limit, color: '#c62828', label: '3,000 ppm limit', keepInView: true }, { y: C.LIMITS.co2.baseline, color: '#888', label: 'outdoor ~425' }] }); else empty(b1);
 

@@ -63,7 +63,7 @@ export function render(root, ctx) {
   // ---- temperature, humidity, light ----
   [['temp', 'Temperature', '°C', 'temp_max', []],
    ['rh', 'Relative humidity', '%', 'rh_mean', []],
-   ['lux', 'Light', 'lux', 'lux_max', [{ y: C.LIMITS.lux.target, color: '#0b6e5a', label: '30 lux' }]]].forEach(([f, title, unit, dcol, hl2]) => {
+   ['lux', 'Light', 'lux', 'lux_max', [{ y: C.LIMITS.lux.target, color: '#0b6e5a', label: '40 lux (ISA, open-sided)' }]]].forEach(([f, title, unit, dcol, hl2]) => {
     const t2 = timeSeries(ctx, { field: f, stat: 'mean', dailyCol: dcol });
     const b = card(g, { title, sub: RES_LABEL[t2.res] + (t2.res === 'daily' ? ` (${dcol.replace('_', ' ')})` : ''), csv: seriesCsv(t2, unit), note: ZONES[f] ? zoneKey(f) : '' });
     if (t2.series.length) lineChart(b, { xs: t2.xs, series: t2.series, height: 220, unit, decimals: f === 'lux' ? 0 : 1, hlines: hl2, bands: ZONES[f] }); else empty(b);

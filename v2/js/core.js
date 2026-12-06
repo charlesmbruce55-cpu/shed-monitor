@@ -11,11 +11,12 @@ export const HOUR_MS = 3600000, DAY_MS = 86400000;
 
 export const LIMITS = {
   thi:  { alert: 70, danger: 75, emergency: 81 },       // Zulovich & DeShazer layer bands (THI on the F scale)
-  temp: { lsl: 18, usl: 25, stress: 27, severe: 33 }, // comfort 18-25 C (Hy-Line); stress from ~27 C
+  // Breed: ISA Brown (Hendrix Genetics). Sources and reasoning: research/literature/isa-brown-thresholds.md
+  temp: { lsl: 18, usl: 24, stress: 27, severe: 32, emergency: 35 }, // 18 = critical temp (Hendrix); ISA target <=24.4 C; >27 C appetite falls (ISA guide); >32 C serious; >35 C prostration
   rh:   { lsl: 40, usl: 70 },
-  co2:  { limit: 3000, baseline: 425 },               // Red Tractor EW.HF.2.d; outdoor ~425 ppm
+  co2:  { limit: 3000, isa: 2500, baseline: 425 },    // 3000 = Red Tractor EW.HF.2.d / EU 2007/43 (legal-style limit, used by the Sheet); 2500 = ISA guide maximum; outdoor ~425
   wind: { target: 1.8, good: 2.0 },                   // m/s at bird level in hot weather (Hy-Line)
-  lux:  { target: 30, low: 5, high: 50 },
+  lux:  { target: 40, low: 5, high: 50 },              // ISA Brown guide: keep ~40 lux in open-sided houses (5-10 lux only in dark houses)
   batt: { low: 3.5, critical: 3.4 },
   rssi: { weak: -115 }
 };

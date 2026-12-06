@@ -4,12 +4,12 @@ import { lineChart, fmt, fmtShortDate, esc } from '../charts.js';
 import { card, grid, winFrom, selectedNodes, nodeName, nodeColor, empty } from './common.js';
 
 const VARS = {
-  temp_mean: { label: 'Daily mean temperature', unit: '°C', hourly: 'temp', lsl: C.LIMITS.temp.lsl, usl: C.LIMITS.temp.usl, spec: 'comfort 18–25 °C (Hy-Line)' },
-  temp_max: { label: 'Daily maximum temperature', unit: '°C', hourly: 'temp', lsl: C.LIMITS.temp.lsl, usl: C.LIMITS.temp.usl, spec: 'comfort 18–25 °C (Hy-Line)' },
+  temp_mean: { label: 'Daily mean temperature', unit: '°C', hourly: 'temp', lsl: C.LIMITS.temp.lsl, usl: C.LIMITS.temp.usl, spec: 'comfort 18–24 °C (ISA Brown guide; Hendrix critical temp 18 °C)' },
+  temp_max: { label: 'Daily maximum temperature', unit: '°C', hourly: 'temp', lsl: C.LIMITS.temp.lsl, usl: C.LIMITS.temp.usl, spec: 'comfort 18–24 °C (ISA Brown guide; Hendrix critical temp 18 °C)' },
   thi_max: { label: 'Daily maximum THI', unit: 'THI', hourly: 'thi', lsl: null, usl: C.LIMITS.thi.alert, spec: 'upper limit THI 70 (comfort band)' },
   thi_mean: { label: 'Daily mean THI', unit: 'THI', hourly: 'thi', lsl: null, usl: C.LIMITS.thi.alert, spec: 'upper limit THI 70 (comfort band)' },
   heat_load_dh: { label: 'Daily heat load', unit: 'THI-h', hourly: 'thi', lsl: null, usl: C.LIMITS.thi.alert, spec: 'upper limit THI 70 (comfort band)' },
-  co2_mean: { label: 'Daily mean CO₂', unit: 'ppm', hourly: 'co2', lsl: null, usl: C.LIMITS.co2.limit, spec: 'upper limit 3,000 ppm (Red Tractor)', vent: true },
+  co2_mean: { label: 'Daily mean CO₂', unit: 'ppm', hourly: 'co2', lsl: null, usl: C.LIMITS.co2.isa, spec: 'upper limit 2,500 ppm (ISA Brown guide; Red Tractor/EU legal-style limit 3,000)', vent: true },
   wind_mean: { label: 'Daily mean airflow', unit: 'm/s', hourly: 'wind', lsl: C.LIMITS.wind.target, usl: null, spec: 'lower limit 1.8 m/s in hot hours (Hy-Line)', vent: true, hotOnly: true }
 };
 let varKey = 'thi_max', nodeSel = null, paretoBy = 'node';
