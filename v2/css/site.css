@@ -167,3 +167,16 @@ ul.plain { margin: 0 0 10px; padding-left: 18px; font-size: 14px; line-height: 1
 table.tbl.small { border-collapse: collapse; font-size: 12.5px; margin: 4px 0; }
 table.tbl.small th, table.tbl.small td { border: 1px solid var(--line); padding: 3px 8px; text-align: center; }
 table.tbl.small td.hl { background: #e6f4ec; font-weight: 700; }
+
+/* ---- danger-zone colour key ---- */
+.zkey { display: flex; flex-wrap: wrap; gap: 3px 14px; }
+.zkey span { display: inline-flex; align-items: center; gap: 5px; }
+.zkey i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; border: 1px solid rgba(0,0,0,0.08); }
+
+/* ---- expand a chart card to (nearly) full screen ---- */
+.card:not(:has(.chart-el)) [data-act="expand"] { display: none; }
+.card.expanded { position: fixed; inset: 16px; z-index: 1001; overflow: auto; box-shadow: 0 10px 40px rgba(0,0,0,0.25); padding: 16px 20px; }
+.card.expanded h3 { font-size: 18px; }
+.expand-backdrop { position: fixed; inset: 0; background: rgba(20,24,30,0.45); z-index: 1000; }
+body.noscroll { overflow: hidden; }
+@media (max-width: 700px) { .card.expanded { inset: 6px; padding: 10px; } }

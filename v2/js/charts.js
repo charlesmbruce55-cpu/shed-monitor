@@ -116,6 +116,9 @@ export function lineChart(el, opts) {
     hooks: { drawClear: [bandHook] }
   }, data, el);
   live.add(u);
+  el.classList.add('chart-el');
+  if (!opts.__keep) el.__baseH = opts.height || 240;
+  el.__resize = (h) => u.setSize({ width: el.clientWidth || u.width, height: h || el.__baseH });
   u.__ro = new ResizeObserver(() => { const w = el.clientWidth; if (w && Math.abs(w - u.width) > 4) u.setSize({ width: w, height: u.height }); });
   u.__ro.observe(el);
   return u;
@@ -154,6 +157,13 @@ export function barChart(el, opts) {
   if (opts.unit) s += `<text x="${m.l - 6}" y="11" text-anchor="end" fill="#666">${esc(opts.unit)}</text>`;
   s += '</svg>';
   el.innerHTML = s + legendHtml(opts.stacks);
+  resizable(el, barChart, opts, H);
+}
+// lets the card's Expand button redraw a chart taller (and wider) and back again
+function resizable(el, draw, opts, h) {
+  el.classList.add('chart-el');
+  if (!opts.__keep) el.__baseH = h;
+  el.__resize = (nh) => draw(el, Object.assign({}, opts, { height: nh || el.__baseH, __keep: true }));
 }
 export function legendHtml(items) {
   return '<div class="mini-legend">' + items.map((i) => `<span><i style="background:${i.color}"></i>${esc(i.label)}</span>`).join('') + '</div>';
@@ -201,6 +211,7 @@ export function scatter(el, opts) {
   ctx.fillStyle = '#444'; ctx.textAlign = 'center'; ctx.fillText(opts.xLabel || '', (m.l + W - m.r) / 2, H - 8);
   ctx.save(); ctx.translate(12, (m.t + H - m.b) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(opts.yLabel || '', 0, 0); ctx.restore();
   el.insertAdjacentHTML('beforeend', legendHtml(opts.series));
+  resizable(el, scatter, opts, H);
 }
 function shortNum(v) { return Math.abs(v) >= 1000 ? Math.round(v).toLocaleString() : (+v.toFixed(2)).toString(); }
 

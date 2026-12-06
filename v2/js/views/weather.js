@@ -2,11 +2,10 @@
 // look like inside the shed, and the model behind it (for the dissertation).
 import * as C from '../core.js';
 import { lineChart, scatter, fmt, fmtTime, fmtDay, esc } from '../charts.js';
-import { card, grid, kpis, winFrom, startMs, selectedNodes, nodeName, nodeColor, empty, farmIso } from './common.js';
+import { card, grid, kpis, winFrom, startMs, selectedNodes, nodeName, nodeColor, empty, farmIso, ZONES } from './common.js';
 import { THI_BANDS } from './heat.js';
 
 const OUT = '#7a7a7a', SHED = '#D55E00';
-const COMFORT = [{ lo: C.LIMITS.temp.lsl, hi: C.LIMITS.temp.usl, color: 'rgba(46,158,91,0.08)' }];
 const hh = (h) => String(h).padStart(2, '0') + ':00';
 const signed = (v, d = 1) => (v === null || v === undefined || !isFinite(v) ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d));
 
@@ -84,7 +83,7 @@ export function render(root, ctx) {
 
   // ---- shed and outside over the window ----
   const Hs = Array.from(shedWin.keys()).sort((a, b) => a - b);
-  const b1 = card(g, { title: 'Shed and outside temperature', sub: 'hourly averages · thick grey = outside (weather model) · green band: 18–25 °C comfort', wide: true,
+  const b1 = card(g, { title: 'Shed and outside temperature', sub: 'hourly averages · thick grey = outside (weather model) · shading: blue too cold, amber/orange warm/heat stress, red danger', wide: true,
     csv: () => ({ header: ['farm_time', 'hour_utc', 'outside_c'].concat(nodes.map((n) => nodeName(ctx, n.node) + ' (C)')),
       rows: xsOf(Hs).map((H) => { const o = C.outsideForHour(W, H), s = shedWin.get(H); return [farmIso(H), C.isoUtc(H), o ? +o.temp.toFixed(2) : ''].concat(nodes.map((n) => (s && s.per.has(n.node) ? +s.per.get(n.node).toFixed(2) : ''))); }) }) });
   if (Hs.length) {
@@ -92,7 +91,7 @@ export function render(root, ctx) {
     const series = nodes.map((n) => ({ label: nodeName(ctx, n.node), color: nodeColor(ctx, n.node), width: 1.2, values: xs.map((H) => { const s = shedWin.get(H); return s && s.per.has(n.node) ? s.per.get(n.node) : null; }) }))
       .filter((s) => s.values.some((v) => v !== null));
     series.push({ label: 'Outside', color: OUT, width: 3, values: xs.map((H) => { const o = C.outsideForHour(W, H); return o ? o.temp : null; }) });
-    lineChart(b1, { xs, series, height: 270, unit: '°C', bands: COMFORT });
+    lineChart(b1, { xs, series, height: 270, unit: '°C', bands: ZONES.temp });
   } else empty(b1);
 
   // ---- average day: shed minus outside ----
@@ -186,7 +185,7 @@ function outlook(g, ctx, model, shedAll, W) {
     { label: 'Shed average', color: SHED, width: 2.5, values: xs.map((H) => (shedAll.get(H) ? shedAll.get(H).temp : null)) }
   ];
   if (model.ready) series.push({ label: 'Shed forecast', color: SHED, width: 2, dash: [6, 4], values: xs.map((H) => { const p = C.predictShed(model, W, H); return p ? p.temp : null; }) });
-  lineChart(t1, { xs, series, height: 240, unit: '°C', bands: COMFORT, vlines: [{ x: ctx.now, color: '#555', label: 'now' }] });
+  lineChart(t1, { xs, series, height: 240, unit: '°C', bands: ZONES.temp, vlines: [{ x: ctx.now, color: '#555', label: 'now' }] });
   if (model.ready) {
     const t2 = document.createElement('div'); t2.className = 'gap-top'; body.appendChild(t2);
     lineChart(t2, { xs, height: 200, unit: 'THI', bands: THI_BANDS, vlines: [{ x: ctx.now, color: '#555' }],

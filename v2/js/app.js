@@ -72,6 +72,8 @@ function render() {
   const page = PAGES.find((p) => p.id === state.page);
   renderTabs(); renderControls();
   destroyAll();
+  document.body.classList.remove('noscroll');
+  const bd = document.querySelector('.expand-backdrop'); if (bd) bd.hidden = true;
   const root = $('#page');
   const y = window.scrollY;
   root.innerHTML = '';
@@ -113,7 +115,7 @@ async function refresh(force) {
   syncNodes();
   freshness();
   const page = PAGES.find((p) => p.id === state.page);
-  if (force || page.auto || !lastRender) render();
+  if (force || (page.auto && !document.querySelector('.card.expanded')) || !lastRender) render();
   else { pendingRedraw = true; $('#redraw').hidden = false; }
 }
 

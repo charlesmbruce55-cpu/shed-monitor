@@ -1,7 +1,7 @@
 // HEAT STRESS: when and where does the shed get dangerous?
 import * as C from '../core.js';
 import { lineChart, barChart, BAND_COLORS, BAND_FILL, fmt, fmtShortDate } from '../charts.js';
-import { card, grid, kpis, timeSeries, seriesCsv, winFrom, dailyFrom, dailyNote, selectedNodes, nodeName, nodeColor, empty, RES_LABEL, farmIso } from './common.js';
+import { card, grid, kpis, timeSeries, seriesCsv, winFrom, dailyFrom, dailyNote, selectedNodes, nodeName, nodeColor, empty, RES_LABEL, farmIso, ZONES, zoneKey } from './common.js';
 
 export const THI_BANDS = [
   { lo: null, hi: C.LIMITS.thi.alert, color: BAND_FILL.comfort },
@@ -61,12 +61,12 @@ export function render(root, ctx) {
   if (prof.series.length) lineChart(b5, { xs: prof.xs, xTime: false, xIncrs: [1, 2, 3, 4, 6], xFmt: (v) => String(v).padStart(2, '0') + ':00', series: prof.series.map((s) => Object.assign(s, { points: true })), bands: THI_BANDS, height: 230, unit: 'THI' }); else empty(b5);
 
   // ---- temperature, humidity, light ----
-  [['temp', 'Temperature', '°C', 'temp_max', [{ y: C.LIMITS.temp.usl, color: '#e8710a', label: 'comfort max 25 °C' }]],
+  [['temp', 'Temperature', '°C', 'temp_max', []],
    ['rh', 'Relative humidity', '%', 'rh_mean', []],
    ['lux', 'Light', 'lux', 'lux_max', [{ y: C.LIMITS.lux.target, color: '#0b6e5a', label: '30 lux' }]]].forEach(([f, title, unit, dcol, hl2]) => {
     const t2 = timeSeries(ctx, { field: f, stat: 'mean', dailyCol: dcol });
-    const b = card(g, { title, sub: RES_LABEL[t2.res] + (t2.res === 'daily' ? ` (${dcol.replace('_', ' ')})` : ''), csv: seriesCsv(t2, unit) });
-    if (t2.series.length) lineChart(b, { xs: t2.xs, series: t2.series, height: 220, unit, decimals: f === 'lux' ? 0 : 1, hlines: hl2 }); else empty(b);
+    const b = card(g, { title, sub: RES_LABEL[t2.res] + (t2.res === 'daily' ? ` (${dcol.replace('_', ' ')})` : ''), csv: seriesCsv(t2, unit), note: ZONES[f] ? zoneKey(f) : '' });
+    if (t2.series.length) lineChart(b, { xs: t2.xs, series: t2.series, height: 220, unit, decimals: f === 'lux' ? 0 : 1, hlines: hl2, bands: ZONES[f] }); else empty(b);
   });
 }
 

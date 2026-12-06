@@ -83,16 +83,64 @@ export function timeSeries(ctx, spec) {
 }
 
 // A card with a title, optional subtitle and PNG/CSV buttons. Returns the body element.
+// ---- danger zones: shading behind a chart's lines (blue = too cold, amber = caution, orange = stress, red = danger) ----
+export const ZONE_FILL = { cold: 'rgba(0,114,178,0.10)', caution: 'rgba(217,164,0,0.13)', stress: 'rgba(232,113,10,0.15)', danger: 'rgba(198,40,40,0.15)' };
+const L = C.LIMITS;
+export const ZONES = {
+  temp: [{ lo: null, hi: L.temp.lsl, color: ZONE_FILL.cold }, { lo: L.temp.usl, hi: L.temp.stress, color: ZONE_FILL.caution },
+    { lo: L.temp.stress, hi: L.temp.severe, color: ZONE_FILL.stress }, { lo: L.temp.severe, hi: null, color: ZONE_FILL.danger }],
+  rh: [{ lo: L.rh.usl, hi: null, color: ZONE_FILL.caution }],
+  co2: [{ lo: 2500, hi: L.co2.limit, color: ZONE_FILL.caution }, { lo: L.co2.limit, hi: null, color: ZONE_FILL.danger }],
+  batt: [{ lo: L.batt.critical, hi: L.batt.low, color: ZONE_FILL.caution }, { lo: null, hi: L.batt.critical, color: ZONE_FILL.danger }],
+  rssi: [{ lo: L.rssi.weak, hi: L.rssi.weak + 10, color: ZONE_FILL.caution }, { lo: null, hi: L.rssi.weak, color: ZONE_FILL.danger }]
+};
+const ZONE_KEYS = {
+  temp: [['cold', 'below 18 °C: too cold'], ['caution', '25–27 °C: warm'], ['stress', '27–33 °C: heat stress'], ['danger', 'above 33 °C: danger']],
+  rh: [['caution', 'above 70 %: panting cools the birds less well']],
+  co2: [['caution', '2,500–3,000 ppm: getting stuffy'], ['danger', 'above 3,000 ppm: over the welfare limit']],
+  batt: [['caution', '3.4–3.5 V: charge soon'], ['danger', 'below 3.4 V: swap the battery']],
+  rssi: [['caution', 'weak signal'], ['danger', 'below −115 dBm: readings may be lost']]
+};
+// a small colour key, used as a card note
+export function zoneKey(kind) {
+  return '<span class="zkey">' + ZONE_KEYS[kind].map(([z, t]) => `<span><i style="background:${ZONE_FILL[z].replace(/0\.1\d\)$/, '0.45)')}"></i>${esc(t)}</span>`).join('') + '</span>';
+}
+
+// Expand a card to (almost) full screen and back. Charts inside are redrawn taller.
+export function toggleExpand(el, force) {
+  const on = force === undefined ? !el.classList.contains('expanded') : force;
+  let bd = document.querySelector('.expand-backdrop');
+  if (on && !bd) {
+    bd = document.createElement('div'); bd.className = 'expand-backdrop';
+    bd.addEventListener('click', () => { const x = document.querySelector('.card.expanded'); if (x) toggleExpand(x, false); });
+    document.body.appendChild(bd);
+  }
+  if (bd) bd.hidden = !on;
+  document.body.classList.toggle('noscroll', on);
+  el.classList.toggle('expanded', on);
+  const b = el.querySelector('[data-act="expand"]');
+  if (b) { b.textContent = on ? 'Close ✕' : 'Expand ⤢'; b.title = on ? 'Back to normal size (Esc)' : 'Open this chart big'; }
+  requestAnimationFrame(() => {
+    const charts = Array.from(el.querySelectorAll('.chart-el'));
+    const avail = Math.max(280, window.innerHeight - 230);
+    const h = charts.length > 1 ? Math.max(220, Math.floor(avail / charts.length) - 50) : avail;
+    charts.forEach((c) => { if (c.__resize) c.__resize(on ? h : c.__baseH); });
+  });
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const x = document.querySelector('.card.expanded'); if (x) toggleExpand(x, false); } });
+
 export function card(parent, o) {
   const el = document.createElement('section');
   el.className = 'card' + (o.wide ? ' wide' : '') + (o.cls ? ' ' + o.cls : '');
   const tools = [];
+  if (o.expand !== false) tools.push('<button class="mini" data-act="expand" title="Open this chart big">Expand ⤢</button>');
   if (o.png !== false) tools.push('<button class="mini" data-act="png" title="Save as picture">PNG</button>');
   if (o.csv) tools.push('<button class="mini" data-act="csv" title="Download the numbers">CSV</button>');
   el.innerHTML = `<header><div><h3>${esc(o.title)}</h3>${o.sub ? `<p class="sub">${o.sub}</p>` : ''}</div><div class="tools">${tools.join('')}</div></header><div class="card-body"></div>${o.note ? `<p class="note">${o.note}</p>` : ''}`;
   parent.appendChild(el);
   el.querySelector('header').addEventListener('click', async (e) => {
     const act = e.target.getAttribute && e.target.getAttribute('data-act');
+    if (act === 'expand') { toggleExpand(el); return; }
     if (act === 'csv') { const t = o.csv(); downloadCsv(t.header, t.rows, (o.file || slug(o.title)) + '.csv'); }
     if (act === 'png') { const url = await cardToPng(el, o.title); if (url) { const a = document.createElement('a'); a.href = url; a.download = (o.file || slug(o.title)) + '.png'; a.click(); } else alert('This card has no chart to save. Use CSV instead.'); }
   });

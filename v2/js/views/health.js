@@ -1,7 +1,7 @@
 // SYSTEM HEALTH: is the data complete and trustworthy? Batteries, signal, gaps, delays, flags.
 import * as C from '../core.js';
 import { lineChart, barChart, fmt, fmtAge, fmtDateTime, fmtShortDate, esc, scaleColor } from '../charts.js';
-import { card, grid, timeSeries, seriesCsv, winFrom, dailyFrom, selectedNodes, nodeName, nodeColor, empty, RES_LABEL } from './common.js';
+import { card, grid, timeSeries, seriesCsv, winFrom, dailyFrom, selectedNodes, nodeName, nodeColor, empty, RES_LABEL, ZONES } from './common.js';
 
 export function render(root, ctx) {
   const { store, now } = ctx;
@@ -57,10 +57,10 @@ export function render(root, ctx) {
   // ---- battery, signal, delay ----
   const bt = timeSeries(ctx, { field: 'batt', stat: 'min', dailyCol: 'batt_min' });
   const b1 = card(g, { title: 'Battery voltage', sub: RES_LABEL[bt.res] + ' (lowest) · basic nodes run on the 18650; vent nodes only use it in power cuts', csv: seriesCsv(bt, 'V') });
-  if (bt.series.length) lineChart(b1, { xs: bt.xs, series: bt.series, height: 220, unit: 'V', decimals: 2, hlines: [{ y: C.LIMITS.batt.low, color: '#e8710a', label: 'low 3.5 V' }, { y: C.LIMITS.batt.critical, color: '#c62828', label: 'protect 3.4 V' }] }); else empty(b1);
+  if (bt.series.length) lineChart(b1, { xs: bt.xs, series: bt.series, height: 220, unit: 'V', decimals: 2, bands: ZONES.batt, hlines: [{ y: C.LIMITS.batt.low, color: '#e8710a', label: 'low 3.5 V' }, { y: C.LIMITS.batt.critical, color: '#c62828', label: 'protect 3.4 V' }] }); else empty(b1);
   const rs = timeSeries(ctx, { field: 'rssi', stat: 'mean', dailyCol: 'rssi_mean' });
   const b2 = card(g, { title: 'Radio signal at the gateway', sub: RES_LABEL[rs.res] + ' · closer to 0 = stronger; below about −115 dBm gets unreliable', csv: seriesCsv(rs, 'dBm') });
-  if (rs.series.length) lineChart(b2, { xs: rs.xs, series: rs.series, height: 220, unit: 'dBm', decimals: 0, hlines: [{ y: C.LIMITS.rssi.weak, color: '#c62828', label: 'weak −115' }] }); else empty(b2);
+  if (rs.series.length) lineChart(b2, { xs: rs.xs, series: rs.series, height: 220, unit: 'dBm', decimals: 0, bands: ZONES.rssi, hlines: [{ y: C.LIMITS.rssi.weak, color: '#c62828', label: 'weak −115' }] }); else empty(b2);
   const lg = timeSeries(ctx, { field: 'lag', stat: 'mean', dailyCol: 'lag_mean_s' });
   lg.series.forEach((s) => { s.values = s.values.map((v) => (v === null || v === undefined ? v : v / 60)); });
   const b3 = card(g, { title: 'Delay from reading to Sheet', sub: 'minutes · normally under a minute; a jump means the office WiFi was down and the gateway queued readings', csv: seriesCsv(lg, 'min') });
