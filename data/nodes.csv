@@ -1,6 +1,6 @@
 node,name,type,interval_min,position,x,y,tier,note
-1,Vent 1,vent,5,Ventilation node 1,0.25,0.5,,
-2,Vent 2,vent,5,Ventilation node 2,0.75,0.5,,
-3,Node 3,basic,10,Basic node 3,0.12,0.25,,
-4,Node 4,basic,10,Basic node 4,0.5,0.25,,
-5,Node 5,basic,10,Basic node 5,0.88,0.25,,
+1,Vent 1,vent,5,"Side aisle by the far wall (next to row 4), about halfway along",0.54,0.94,,"From Dad's sketch of House 1, 8 Dec 2026"
+2,Vent 2,vent,5,"Centre aisle (rows 2–3), about halfway along",0.55,0.495,,"From Dad's sketch of House 1, 8 Dec 2026"
+3,Node 3 (outside),outside,10,"Outside the shed, by the corner at the downwind end (for now)",,,,"From Dad's sketch of House 1, 8 Dec 2026. Hung outside for now; acts as a measured outside reference"
+4,Node 4,basic,10,"Centre aisle (rows 2–3), near the downwind end",0.9,0.495,,"From Dad's sketch of House 1, 8 Dec 2026"
+5,Node 5,basic,10,"Centre aisle (rows 2–3), about two-thirds along",0.71,0.495,,"From Dad's sketch of House 1, 8 Dec 2026"
