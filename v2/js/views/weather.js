@@ -2,7 +2,7 @@
 // look like inside the shed, and the model behind it (for the dissertation).
 import * as C from '../core.js';
 import { lineChart, scatter, fmt, fmtTime, fmtDay, esc } from '../charts.js';
-import { card, grid, kpis, winFrom, startMs, selectedNodes, nodeName, nodeColor, empty, farmIso, ZONES } from './common.js';
+import { card, grid, kpis, winFrom, startMs, selectedNodes, nodeName, nodeColor, empty, farmIso, ZONES, inShed, isOutside } from './common.js';
 import { THI_BANDS } from './heat.js';
 
 const OUT = '#7a7a7a', SHED = '#D55E00';
@@ -45,8 +45,9 @@ export function render(root, ctx) {
     root.insertAdjacentHTML('beforeend', `<p class="empty">${st.weatherError ? 'Could not load the outside weather: ' + esc(st.weatherError) : 'No outside weather yet. In the Sheet\'s Apps Script, add the Private file and run setupWeather (see apps-script/README.md).'}</p>`);
     return;
   }
-  const nodes = selectedNodes(ctx);
-  if (!nodes.length) { root.insertAdjacentHTML('beforeend', '<p class="empty">Select at least one node above.</p>'); return; }
+  const nodes = selectedNodes(ctx, inShed);
+  const outNodes = selectedNodes(ctx, isOutside);      // a node hung outside: measured outside temperature
+  if (!nodes.length) { root.insertAdjacentHTML('beforeend', '<p class="empty">Select at least one node inside the shed above.</p>'); return; }
   if (!startMs(ctx)) root.insertAdjacentHTML('beforeend', '<p class="note tip">Tip: set the installation date on the <a href="#data">Data</a> page. Until then, UK bench-test readings are being compared with the farm\'s weather, which makes the numbers below meaningless.</p>');
 
   const from = winFrom(ctx);
@@ -83,7 +84,8 @@ export function render(root, ctx) {
 
   // ---- shed and outside over the window ----
   const Hs = Array.from(shedWin.keys()).sort((a, b) => a - b);
-  const b1 = card(g, { title: 'Shed and outside temperature', sub: 'hourly averages · thick grey = outside (weather model) · shading: blue too cold, amber/orange warm/heat stress, red danger', wide: true,
+  const outMeas = outNodes.map((n) => ({ n, hrs: new Map(st.hourlySince(from).filter((b) => b.node === n.node && b.v.temp.n).map((b) => [b.hour, b.v.temp.mean])) }));
+  const b1 = card(g, { title: 'Shed and outside temperature', sub: 'hourly averages · thick grey = outside (weather model)' + (outMeas.length ? ' · dashed = outside, measured by ' + outMeas.map((o) => nodeName(ctx, o.n.node)).join(', ') : '') + ' · shading: blue too cold, amber/orange warm/heat stress, red danger', wide: true,
     csv: () => ({ header: ['farm_time', 'hour_utc', 'outside_c'].concat(nodes.map((n) => nodeName(ctx, n.node) + ' (C)')),
       rows: xsOf(Hs).map((H) => { const o = C.outsideForHour(W, H), s = shedWin.get(H); return [farmIso(H), C.isoUtc(H), o ? +o.temp.toFixed(2) : ''].concat(nodes.map((n) => (s && s.per.has(n.node) ? +s.per.get(n.node).toFixed(2) : ''))); }) }) });
   if (Hs.length) {
@@ -91,6 +93,7 @@ export function render(root, ctx) {
     const series = nodes.map((n) => ({ label: nodeName(ctx, n.node), color: nodeColor(ctx, n.node), width: 1.2, values: xs.map((H) => { const s = shedWin.get(H); return s && s.per.has(n.node) ? s.per.get(n.node) : null; }) }))
       .filter((s) => s.values.some((v) => v !== null));
     series.push({ label: 'Outside', color: OUT, width: 3, values: xs.map((H) => { const o = C.outsideForHour(W, H); return o ? o.temp : null; }) });
+    outMeas.forEach((o) => series.push({ label: nodeName(ctx, o.n.node), color: nodeColor(ctx, o.n.node), width: 2, dash: [6, 4], values: xs.map((H) => (o.hrs.has(H) ? o.hrs.get(H) : null)) }));
     lineChart(b1, { xs, series, height: 270, unit: '°C', bands: ZONES.temp });
   } else empty(b1);
 

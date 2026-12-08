@@ -1,7 +1,7 @@
 // NOW: is everything OK? One glance for Charles and Dad.
 import * as C from '../core.js';
 import { fmt, fmtAge, fmtDateTime, esc, scaleColor, textOn } from '../charts.js';
-import { card, grid, nodeColor, nodeName, startMs } from './common.js';
+import { card, grid, nodeColor, nodeName, startMs, isOutside } from './common.js';
 
 let mapMetric = 'thi';
 
@@ -11,11 +11,13 @@ export function render(root, ctx) {
   const start = startMs(ctx);
   // readings from before the installation (UK bench tests) don't count as "latest"
   const latest = new Map(Array.from(store.latest()).filter(([, r]) => (r.recv || r.t) >= start));
-  const alerts = store.alerts(now, start);
+  const outside = new Set(nodes.filter(isOutside).map((n) => n.node));
+  // heat and CO₂ warnings are about the birds, so they don't apply to a node hung outside the shed
+  const alerts = store.alerts(now, start).filter((a) => !(outside.has(a.node) && /^(Heat stress|CO₂ high)/.test(a.title)));
   const bad = alerts.filter((a) => a.level === 'bad').length, warn = alerts.filter((a) => a.level === 'warn').length;
 
   // ---- banner ----
-  const worst = Array.from(latest.values()).reduce((w, r) => (r.band && C.BANDS.indexOf(r.band) > C.BANDS.indexOf(w || 'comfort') ? r.band : w), null);
+  const worst = Array.from(latest.values()).filter((r) => !outside.has(r.node)).reduce((w, r) => (r.band && C.BANDS.indexOf(r.band) > C.BANDS.indexOf(w || 'comfort') ? r.band : w), null);
   const cls = bad ? 'bad' : warn ? 'warn' : 'ok';
   const head = bad || warn ? `${bad + warn} thing${bad + warn > 1 ? 's' : ''} need${bad + warn > 1 ? '' : 's'} attention` : 'All good';
   const sub = latest.size ? `${latest.size} of ${nodes.length} nodes reporting · shed heat now: ${worst ? worst : '—'}` : 'Waiting for the first readings';
@@ -54,7 +56,7 @@ export function render(root, ctx) {
     : '<p class="empty">Nothing to do. Every node is reporting and inside its limits.</p>';
 
   // ---- shed map ----
-  const mb = card(g, { title: 'Shed map', sub: 'Latest reading at each node. Positions come from the <i>nodes</i> tab in the Sheet.' });
+  const mb = card(g, { title: 'Shed map', sub: 'Latest reading at each node. Positions come from the <i>nodes</i> tab in the Sheet; the layout from <i>config.json</i>.' });
   drawMap(mb, ctx, latest);
 
   // ---- today so far ----
@@ -80,19 +82,44 @@ export function drawMap(body, ctx, valueByNode, opts) {
   opts = opts || {};
   const metric = opts.metric || mapMetric;
   const nodes = ctx.store.nodeList();
-  const W = 640, H = 300, m = 22;
-  const placed = nodes.map((n, i) => ({ n, x: n.x !== null && n.x !== undefined && n.x !== '' ? +n.x : (i + 0.5) / nodes.length, y: n.y !== null && n.y !== undefined && n.y !== '' ? +n.y : 0.5 }));
+  const house = ctx.store.cfg.house || null;          // layout of the house (config.json): cage rows, airflow
   const [lo, hi] = RANGES[metric];
+  const W = 640, H = house ? 320 : 300, m = 22;
+  // the shed itself; with a house layout a column on the right holds the nodes hung outside
+  const sx0 = m, sx1 = house ? 512 : W - m, sy0 = house ? 40 : m, sy1 = house ? 262 : H - m;
+  const outs = house ? nodes.filter(isOutside) : [];
+  const ins = nodes.filter((n) => !outs.includes(n));
+  const has = (v) => v !== null && v !== undefined && v !== '';
+  const placed = ins.map((n, i) => ({ n, cx: sx0 + (has(n.x) ? +n.x : (i + 0.5) / ins.length) * (sx1 - sx0), cy: sy0 + (has(n.y) ? +n.y : 0.5) * (sy1 - sy0) }))
+    .concat(outs.map((n, i) => ({ n, cx: 582, cy: sy0 + 48 + i * 82 })));
+  const r = house ? 23 : 32;
   let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif" role="img" aria-label="Shed map">`;
   s += `<rect width="${W}" height="${H}" fill="white"/>`;
-  s += `<rect x="${m}" y="${m}" width="${W - 2 * m}" height="${H - 2 * m}" rx="6" fill="#faf9f5" stroke="#b9b5aa" stroke-width="2"/>`;
+  s += `<rect x="${sx0}" y="${sy0}" width="${sx1 - sx0}" height="${sy1 - sy0}" rx="6" fill="#faf9f5" stroke="#b9b5aa" stroke-width="2"/>`;
+  if (house) {
+    const L = (u) => sx0 + u * (sx1 - sx0), A = (v) => sy0 + v * (sy1 - sy0);
+    const [f0, f1] = house.rowsAlong || [0.05, 0.95];
+    (house.rows || []).forEach(([a, b], i) => {
+      s += `<rect x="${L(f0)}" y="${A(a)}" width="${L(f1) - L(f0)}" height="${A(b) - A(a)}" rx="2" fill="#e4e0d6" stroke="#cfc9bb"/>`;
+      s += `<text x="${L(f0) + 6}" y="${(A(a) + A(b)) / 2 + 4}" font-size="11" fill="#7d776a">Row ${i + 1}</text>`;
+    });
+    s += `<text x="${sx0}" y="16" font-size="13" font-weight="700" fill="#333">${esc(house.name || 'Shed')}</text>`;
+    if (house.note) s += `<text x="${sx0}" y="31" font-size="11.5" fill="#666">${esc(house.note)}</text>`;
+    if (house.airflow) {                                // arrow along the length of the shed
+      const ax0 = L(0.04), ax1 = L(0.3), ay = sy1 + 24;
+      s += `<line x1="${ax0}" y1="${ay}" x2="${ax1}" y2="${ay}" stroke="#2e7d6b" stroke-width="2"/><path d="M${ax1} ${ay} l-9 -5 v10 z" fill="#2e7d6b"/>`;
+      s += `<text x="${(ax0 + ax1) / 2}" y="${ay + 18}" text-anchor="middle" font-size="12" fill="#2e7d6b">${esc(house.airflow)}</text>`;
+    }
+    if (outs.length) s += `<text x="582" y="${sy0 + 10}" text-anchor="middle" font-size="12" font-weight="700" fill="#555">Outside</text>`;
+  }
   placed.forEach((p) => {
     const v = valueByNode instanceof Map ? metricOf(valueByNode.get(p.n.node), metric) : (valueByNode[p.n.node] !== undefined ? valueByNode[p.n.node] : null);
-    const fill = scaleColor(v, lo, hi), cx = m + p.x * (W - 2 * m), cy = m + p.y * (H - 2 * m);
+    const fill = scaleColor(v, lo, hi), cx = p.cx, cy = p.cy;
     const label = v === null ? '—' : metric === 'co2' ? Math.round(v) : (+v).toFixed(1);
-    s += `<g><circle cx="${cx}" cy="${cy}" r="32" fill="${fill}" stroke="${nodeColor(ctx, p.n.node)}" stroke-width="4"><title>${esc(nodeName(ctx, p.n.node))}: ${label} ${UNITS[metric]}</title></circle>`;
-    s += `<text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="16" font-weight="700" fill="${textOn(fill)}">${label}</text>`;
-    s += `<text x="${cx}" y="${cy + 49}" text-anchor="middle" font-size="14" fill="#333">${esc(nodeName(ctx, p.n.node))}</text></g>`;
+    const short = house ? String(p.n.name || 'Node ' + p.n.node).replace(/\s*\(.*\)\s*$/, '') : nodeName(ctx, p.n.node);
+    s += `<g><circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${nodeColor(ctx, p.n.node)}" stroke-width="4"><title>${esc(nodeName(ctx, p.n.node))}${p.n.position ? ' · ' + esc(p.n.position) : ''}: ${label} ${UNITS[metric]}</title></circle>`;
+    s += `<text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="${house ? 14 : 16}" font-weight="700" fill="${textOn(fill)}">${label}</text>`;
+    s += `<text x="${cx}" y="${cy + r + 15}" text-anchor="middle" font-size="${house ? 12 : 14}" fill="#333" stroke="white" stroke-width="4" paint-order="stroke">${esc(short)}</text></g>`;
   });
   s += '</svg>';
   const btns = ['thi', 'temp', 'rh', 'co2'].map((k) => `<button data-m="${k}" aria-pressed="${k === metric}">${k === 'thi' ? 'THI' : k === 'temp' ? 'Temp' : k === 'rh' ? 'Humidity' : 'CO₂'}</button>`).join('');

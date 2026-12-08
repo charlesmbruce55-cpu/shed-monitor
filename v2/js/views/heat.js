@@ -1,7 +1,7 @@
 // HEAT STRESS: when and where does the shed get dangerous?
 import * as C from '../core.js';
 import { lineChart, barChart, BAND_COLORS, BAND_FILL, fmt, fmtShortDate } from '../charts.js';
-import { card, grid, kpis, timeSeries, seriesCsv, winFrom, dailyFrom, dailyNote, selectedNodes, nodeName, nodeColor, empty, RES_LABEL, farmIso, ZONES, zoneKey } from './common.js';
+import { card, grid, kpis, timeSeries, seriesCsv, winFrom, dailyFrom, dailyNote, selectedNodes, nodeName, nodeColor, empty, RES_LABEL, farmIso, ZONES, zoneKey, inShed } from './common.js';
 
 export const THI_BANDS = [
   { lo: null, hi: C.LIMITS.thi.alert, color: BAND_FILL.comfort },
@@ -16,17 +16,20 @@ export function render(root, ctx) {
   const daily = ctx.store.dailyCurrent(fromDate, ctx.now).filter((d) => ctx.state.nodes.has(d.node));
   const dailyWide = ctx.store.dailyCurrent(C.farmDate(dailyFrom(ctx)), ctx.now).filter((d) => ctx.state.nodes.has(d.node));
   const hourly = ctx.store.hourlySince(from).filter((b) => ctx.state.nodes.has(b.node));
+  // headline numbers: nodes inside the shed only (an outside node would skew them)
+  const shedSet = new Set(selectedNodes(ctx, inShed).map((n) => n.node));
+  const hourlyIn = hourly.filter((b) => shedSet.has(b.node)), dailyIn = daily.filter((d) => shedSet.has(d.node));
 
   // ---- headline numbers for the window ----
   let tot = 0, dang = 0, emerg = 0, load = 0, maxThi = null, maxAt = null;
-  hourly.forEach((b) => { tot += b.c.rows; dang += b.c.danger + b.c.emergency; emerg += b.c.emergency; if (b.v.thi.n && (maxThi === null || b.v.thi.max > maxThi)) { maxThi = b.v.thi.max; maxAt = b; } });
-  daily.forEach((d) => { load += d.heat_load_dh || 0; });
-  const days = Math.max(1, new Set(daily.map((d) => d.farm_date)).size);
+  hourlyIn.forEach((b) => { tot += b.c.rows; dang += b.c.danger + b.c.emergency; emerg += b.c.emergency; if (b.v.thi.n && (maxThi === null || b.v.thi.max > maxThi)) { maxThi = b.v.thi.max; maxAt = b; } });
+  dailyIn.forEach((d) => { load += d.heat_load_dh || 0; });
+  const days = Math.max(1, new Set(dailyIn.map((d) => d.farm_date)).size);
   kpis(root, [
-    { label: 'Time in danger or worse', value: tot ? fmt(100 * dang / tot, 1) : '—', unit: '%', cls: dang / Math.max(1, tot) > 0.1 ? 'bad' : dang ? 'warn' : 'good', note: 'share of readings, selected nodes' },
+    { label: 'Time in danger or worse', value: tot ? fmt(100 * dang / tot, 1) : '—', unit: '%', cls: dang / Math.max(1, tot) > 0.1 ? 'bad' : dang ? 'warn' : 'good', note: 'share of readings, selected nodes inside the shed' },
     { label: 'Time in emergency', value: tot ? fmt(100 * emerg / tot, 1) : '—', unit: '%', cls: emerg ? 'bad' : 'good' },
     { label: 'Hottest THI', value: fmt(maxThi), unit: maxThi !== null ? C.bandOf(maxThi) : '', note: maxAt ? `${nodeName(ctx, maxAt.node)}, ${farmIso(maxAt.hour)}` : '' },
-    { label: 'Heat load per node-day', value: fmt(load / Math.max(1, daily.length), 1), unit: 'THI-h', note: `degree-hours above THI 70 · ${days} day${days > 1 ? 's' : ''}` }
+    { label: 'Heat load per node-day', value: fmt(load / Math.max(1, dailyIn.length), 1), unit: 'THI-h', note: `degree-hours above THI 70 · ${days} day${days > 1 ? 's' : ''}` }
   ]);
 
   const g = grid(root);

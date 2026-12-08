@@ -24,6 +24,7 @@ console.log('  incremental result', JSON.stringify(res));
 // ---------- compare the incremental result with a from-scratch rebuild ----------
 const snapshot = name => sheets[name].data.slice(1, sheets[name].getLastRow()).map(r => r.map(v => v instanceof Date ? v.toISOString() : v));
 const incH = snapshot('hourly'), incD = snapshot('daily');
+const eventsBefore = sheets.events.getLastRow() - 1;
 api.rebuildSummaries();
 const fullH = snapshot('hourly'), fullD = snapshot('daily');
 const byKey = rs => Object.fromEntries(rs.map(r => [r[0], r]));
@@ -58,7 +59,7 @@ const allText = (name, cols) => sheets[name].data.slice(1, sheets[name].getLastR
 ok(sheets.hourly.getLastRow() > 1000 && allText('hourly', [0, 1, 2]), `hourly: all ${sheets.hourly.getLastRow() - 1} rows keep key/hour/date as text (past the first 1,000 rows)`);
 ok(allText('daily', [0, 1]) && /^\d{4}-\d{2}-\d{2}$/.test(sheets.daily.data[1][1]), 'daily: farm_date stays text on every row');
 ok(['hourly', 'daily', 'events'].every(n => sheets[n].autoExpand === 0), 'summary tabs grow explicitly (never write past their last row)');
-ok(sheets.events.getLastRow() - 1 === 80, `power-cut events after rebuild: ${sheets.events.getLastRow() - 1} (no duplicates)`);
+ok(eventsBefore > 0 && sheets.events.getLastRow() - 1 === eventsBefore, `power-cut events: ${eventsBefore} before rebuild, ${sheets.events.getLastRow() - 1} after (no duplicates)`);
 
 // ---------- the JSON link ----------
 const get = q => JSON.parse(api.doGet({ parameter: q }).getContent());

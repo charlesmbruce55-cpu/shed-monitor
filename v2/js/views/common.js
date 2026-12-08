@@ -41,6 +41,9 @@ export function selectedNodes(ctx, filter) {
   return ctx.store.nodeList().filter((n) => ctx.state.nodes.has(n.node) && (!filter || filter(n)));
 }
 export const isVent = (n) => n.type === 'vent';
+// a node hung outside the shed (type 'outside' in the nodes tab): a measured outside reference, kept out of shed averages
+export const isOutside = (n) => n.type === 'outside';
+export const inShed = (n) => n.type !== 'outside';
 
 // Build an aligned time series for uPlot. spec: { field, stat:'mean'|'max'|'min', dailyCol, res, nodes }
 export function timeSeries(ctx, spec) {

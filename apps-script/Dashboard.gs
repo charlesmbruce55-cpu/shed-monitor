@@ -31,11 +31,13 @@ const LIMITS = {
 
 // Default node list; the "nodes" tab in the Sheet overrides it (positions, names).
 const DEFAULT_NODES = [
-  { node: 1, name: 'Vent 1', type: 'vent',  interval_min: 5,  position: 'Ventilation node 1', x: 0.25, y: 0.5, tier: '', note: '' },
-  { node: 2, name: 'Vent 2', type: 'vent',  interval_min: 5,  position: 'Ventilation node 2', x: 0.75, y: 0.5, tier: '', note: '' },
-  { node: 3, name: 'Node 3', type: 'basic', interval_min: 10, position: 'Basic node 3',       x: 0.12, y: 0.25, tier: '', note: '' },
-  { node: 4, name: 'Node 4', type: 'basic', interval_min: 10, position: 'Basic node 4',       x: 0.5,  y: 0.25, tier: '', note: '' },
-  { node: 5, name: 'Node 5', type: 'basic', interval_min: 10, position: 'Basic node 5',       x: 0.88, y: 0.25, tier: '', note: '' }
+  // positions from Dad's sketch of House 1 (8 Dec 2026). x = along the house (0 = end the air comes in, 1 = end it flows to),
+  // y = across (0 = the row-1 wall, 1 = the far wall). Type 'outside' = hung outside the shed (a measured outside reference).
+  { node: 1, name: 'Vent 1', type: 'vent',  interval_min: 5,  position: 'Side aisle by the far wall (next to row 4), about halfway along', x: 0.54, y: 0.94, tier: '', note: '' },
+  { node: 2, name: 'Vent 2', type: 'vent',  interval_min: 5,  position: 'Centre aisle (rows 2–3), about halfway along',                 x: 0.55, y: 0.495, tier: '', note: '' },
+  { node: 3, name: 'Node 3 (outside)', type: 'outside', interval_min: 10, position: 'Outside the shed, by the corner at the downwind end (for now)', x: null, y: null, tier: '', note: '' },
+  { node: 4, name: 'Node 4', type: 'basic', interval_min: 10, position: 'Centre aisle (rows 2–3), near the downwind end',             x: 0.90, y: 0.495, tier: '', note: '' },
+  { node: 5, name: 'Node 5', type: 'basic', interval_min: 10, position: 'Centre aisle (rows 2–3), about two-thirds along',            x: 0.71, y: 0.495, tier: '', note: '' }
 ];
 const NODE_COLUMNS = ['node', 'name', 'type', 'interval_min', 'position', 'x', 'y', 'tier', 'note'];
 

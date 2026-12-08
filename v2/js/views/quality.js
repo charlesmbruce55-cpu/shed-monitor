@@ -1,7 +1,7 @@
 // QUALITY CONTROL: control charts, capability against the welfare limits, Pareto, correlation.
 import * as C from '../core.js';
 import { lineChart, fmt, fmtShortDate, esc } from '../charts.js';
-import { card, grid, winFrom, selectedNodes, nodeName, nodeColor, empty } from './common.js';
+import { card, grid, winFrom, selectedNodes, nodeName, nodeColor, empty, inShed } from './common.js';
 
 const VARS = {
   temp_mean: { label: 'Daily mean temperature', unit: '°C', hourly: 'temp', lsl: C.LIMITS.temp.lsl, usl: C.LIMITS.temp.usl, spec: 'comfort 18–24 °C (ISA Brown guide; Hendrix critical temp 18 °C)' },
@@ -16,7 +16,7 @@ let varKey = 'thi_max', nodeSel = null, paretoBy = 'node';
 
 export function render(root, ctx) {
   const from = winFrom(ctx);
-  const nodes = selectedNodes(ctx);
+  const nodes = selectedNodes(ctx, inShed);             // QC is about the shed, so an outside node is left out
   if (!nodes.length) { empty(root); return; }
   const V = VARS[varKey];
   const pool = V.vent ? nodes.filter((n) => n.type === 'vent') : nodes;

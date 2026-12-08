@@ -1,7 +1,7 @@
 // ACROSS THE SHED: where are the hot spots, and how even is the shed?
 import * as C from '../core.js';
 import { lineChart, fmt, scaleColor, textOn, esc } from '../charts.js';
-import { card, grid, winFrom, selectedNodes, nodeName, nodeColor, empty, downloadCsv } from './common.js';
+import { card, grid, winFrom, selectedNodes, nodeName, nodeColor, empty, downloadCsv, inShed } from './common.js';
 import { drawMap } from './now.js';
 
 let hmMetric = 'thi', mapMetric = 'thi', sortKey = 'pctDanger', sortDir = -1;
@@ -9,13 +9,16 @@ const HM = { thi: ['THI', 60, 85, 1], temp: ['°C', 15, 35, 1], rh: ['%', 20, 95
 
 export function render(root, ctx) {
   const from = winFrom(ctx);
-  const nodes = selectedNodes(ctx);
-  const hourly = ctx.store.hourlySince(from).filter((b) => ctx.state.nodes.has(b.node));
+  const nodes = selectedNodes(ctx, inShed);              // an outside node is not part of the shed comparison…
+  const allNodes = selectedNodes(ctx);                    // …but it still shows on the map
+  const inSet = new Set(nodes.map((n) => n.node));
+  const hourlyAll = ctx.store.hourlySince(from).filter((b) => ctx.state.nodes.has(b.node));
+  const hourly = hourlyAll.filter((b) => inSet.has(b.node));
   const g = grid(root);
 
   // ---- ranking table ----
-  const stats = nodes.map((n) => {
-    const bs = hourly.filter((b) => b.node === n.node);
+  const statsAll = allNodes.map((n) => {
+    const bs = hourlyAll.filter((b) => b.node === n.node);
     const sum = (f) => bs.reduce((s, b) => s + f(b), 0);
     const rows = sum((b) => b.c.rows);
     const wmean = (k) => { const nn = sum((b) => b.v[k].n); return nn ? sum((b) => b.v[k].mean * b.v[k].n) / nn : null; };
@@ -28,6 +31,7 @@ export function render(root, ctx) {
       pctDanger: rows ? 100 * sum((b) => b.c.danger + b.c.emergency) / rows : null,
       loadPerDay: sum((b) => b.c.thiExcess) * iv / days, co2Mean: wmean('co2'), windMean: wmean('wind') };
   });
+  const stats = statsAll.filter((s) => inSet.has(s.node));
   const cols = [['name', 'Node', null], ['position', 'Position', null], ['thiMean', 'Mean THI', 1], ['thiMax', 'Max THI', 1], ['pctAlert', '% alert+', 1], ['pctDanger', '% danger+', 1],
     ['loadPerDay', 'Heat load / day', 1], ['tempMean', 'Mean °C', 1], ['tempMax', 'Max °C', 1], ['co2Mean', 'Mean CO₂', 0], ['windMean', 'Mean m/s', 2]];
   const tb = card(g, { title: 'Positions ranked', sub: 'worst first by the column you click · Pareto-style view of where the shed fails', wide: true, png: false,
@@ -42,7 +46,7 @@ export function render(root, ctx) {
 
   // ---- map of window averages ----
   const mb = card(g, { title: 'Shed map: window averages', sub: 'mean over the selected window' });
-  const avgMap = (m) => { const o = {}; stats.forEach((s) => { o[s.node] = m === 'thi' ? s.thiMean : m === 'temp' ? s.tempMean : m === 'co2' ? s.co2Mean : null; }); if (m === 'rh') nodes.forEach((n) => { const bs = hourly.filter((b) => b.node === n.node && b.v.rh.n); const nn = bs.reduce((a, b) => a + b.v.rh.n, 0); o[n.node] = nn ? bs.reduce((a, b) => a + b.v.rh.mean * b.v.rh.n, 0) / nn : null; }); return o; };
+  const avgMap = (m) => { const o = {}; statsAll.forEach((s) => { o[s.node] = m === 'thi' ? s.thiMean : m === 'temp' ? s.tempMean : m === 'co2' ? s.co2Mean : null; }); if (m === 'rh') allNodes.forEach((n) => { const bs = hourlyAll.filter((b) => b.node === n.node && b.v.rh.n); const nn = bs.reduce((a, b) => a + b.v.rh.n, 0); o[n.node] = nn ? bs.reduce((a, b) => a + b.v.rh.mean * b.v.rh.n, 0) / nn : null; }); return o; };
   const redrawMap = () => drawMap(mb, ctx, avgMap(mapMetric), { metric: mapMetric, onMetric: (k) => { mapMetric = k; redrawMap(); } });
   redrawMap();
 
@@ -52,7 +56,7 @@ export function render(root, ctx) {
   const hrs = Array.from(byHour.keys()).sort((a, b) => a - b).filter((h) => byHour.get(h).length >= 2);
   const sb = card(g, { title: 'How even is the shed?', sub: 'difference between the hottest and coolest node each hour (°C) · bigger = hot spots',
     csv: () => ({ header: ['hour_utc', 'spread_c', 'nodes'], rows: hrs.map((h) => { const a = byHour.get(h); return [C.isoUtc(h), +(Math.max(...a) - Math.min(...a)).toFixed(2), a.length]; }) }) });
-  if (hrs.length) lineChart(sb, { xs: hrs, series: [{ label: 'spread', color: '#7a5195', values: hrs.map((h) => { const a = byHour.get(h); return Math.max(...a) - Math.min(...a); }), fill: 'rgba(122,81,149,0.12)' }], height: 220, unit: '°C', yMin: 0 });
+  if (hrs.length) lineChart(sb, { xs: hrs, series: [{ label: 'spread', color: '#7a5195', values: hrs.map((h) => { const a = byHour.get(h); return Math.max(...a) - Math.min(...a); }), fill: 'rgba(122,81,149,0.12)' }], height: 220, unit: '°C', decimals: 1, yMin: 0 });
   else empty(sb, 'Needs at least two nodes with readings in the same hours.');
 
   // ---- hottest node share ----
