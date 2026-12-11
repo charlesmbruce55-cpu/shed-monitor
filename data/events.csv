@@ -5,3 +5,5 @@ time_utc,farm_date,node,kind,note,source
 2026-11-25T01:18:00Z,2026-11-25,1,power_back,Mains back,auto
 2026-11-25T19:48:00Z,2026-11-25,1,power_cut,Mains off: running on battery,auto
 2026-11-25T23:44:00Z,2026-11-26,1,power_back,Mains back,auto
+2026-12-09T06:20:00Z,2026-12-09,,install,Vent nodes 1 and 2 installed,manual
+2026-12-10T10:00:00Z,2026-12-10,,change,Roof sprinklers on (~1-2 h),manual
