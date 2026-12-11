@@ -1,7 +1,7 @@
 // Shed Monitor v2 — app shell: pages, controls, refresh loop.
 import * as C from './core.js';
 import { Store, loadConfig } from './data.js';
-import { destroyAll, fmtAge, fmtDay, fmtTime, esc } from './charts.js';
+import { destroyAll, fmtAge, fmtDay, fmtTime, esc, setNoteMarkers } from './charts.js';
 import { WINDOWS } from './views/common.js';
 import * as now from './views/now.js';
 import * as heat from './views/heat.js';
@@ -72,6 +72,9 @@ function render() {
   const page = PAGES.find((p) => p.id === state.page);
   renderTabs(); renderControls();
   destroyAll();
+  // typed notes (anything that is not an automatic power-cut event) become markers on the time charts
+  setNoteMarkers(store.events.filter((e) => e.t && !/^power_/.test(e.kind || '') && e.source !== 'auto')
+    .map((e) => ({ t: e.t, label: e.note || e.kind })));
   document.body.classList.remove('noscroll');
   const bd = document.querySelector('.expand-backdrop'); if (bd) bd.hidden = true;
   const root = $('#page');

@@ -45,6 +45,12 @@ export function niceStep(range, n) {
 // opts: { xs: [ms], series: [{label, color, values, width, dash, points, fill}], height, unit, decimals,
 //         bands: [{lo, hi, color}], hlines: [{y, color, label, dash}], yMin, yMax, xTime(default true),
 //         xFmt(fn for non-time x) }
+// notes typed into the events tab of the Sheet, drawn as dashed purple lines on time charts
+let NOTE_MARKERS = [];
+export function setNoteMarkers(list) {
+  NOTE_MARKERS = (list || []).map((e) => ({ x: e.t, color: '#7a3fa0', label: String(e.label || '').slice(0, 28) }));
+}
+
 export function lineChart(el, opts) {
   el.innerHTML = '';
   const xTime = opts.xTime !== false;
@@ -70,7 +76,9 @@ export function lineChart(el, opts) {
       ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + width, y); ctx.stroke();
       if (h.label) { ctx.setLineDash([]); ctx.fillStyle = h.color || '#c62828'; ctx.font = `${11 * devicePixelRatio}px system-ui, sans-serif`; ctx.textAlign = 'right'; ctx.fillText(h.label, left + width - 4 * devicePixelRatio, y - top < 16 * devicePixelRatio ? y + 13 * devicePixelRatio : y - 4 * devicePixelRatio); }
     });
-    (opts.vlines || []).forEach((v) => {
+    // notes from the Sheet's events tab (e.g. "sprinklers on") on every chart with a time axis
+    const notes = xTime && opts.notes !== false ? NOTE_MARKERS : [];
+    (opts.vlines || []).concat(notes).forEach((v) => {
       const xv = xTime ? v.x / 1000 : v.x;
       if (xv < u.scales.x.min || xv > u.scales.x.max) return;
       const x = Math.round(u.valToPos(xv, 'x', true)) + 0.5;
