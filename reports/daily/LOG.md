@@ -3,6 +3,20 @@
 Newest day at the top. Farm time (UTC+2). Day 1 = 7 Dec 2026 (first full day). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## Week 1 round-up (7–13 Dec)
+- **Position ranking** (mean deviation from the shed average, 9–13 Dec): by day Vent 2 +0.9 > Node 4 +0.3 > Vent 1 +0.2 > Node 5 −1.4 °C; at night Vent 2 +0.5 > Node 5 +0.3 > Node 4 0.0 > Vent 1 −0.8 °C.
+- **Strongest findings:** (1) Vent 2 in the centre aisle is the hot spot: hottest by day on 5 of 5 days and the site of both heat-stress emergencies (THI 82.3 and 84.2). (3) The air there barely moves (0.04–0.07 m/s against a 1.8 m/s target; ~0.2 m/s by the wall), which is probably the root cause. (4) Node 5 has been cooler by day on 7 of 7 days (−1.4 °C), but this needs the tier answer.
+- **Trend through the week:** it got steadily hotter. The daily shed peak rose from 26.3 °C (7 Dec) to 32.1 °C (13 Dec), and hours at 27 °C+ at the worst node went from 1.8 to 9.8. Pre-dawn cold spells came on 6 of 7 days (worst 6.1 h below 18 °C, 12 Dec), but last night stayed above 19 °C. This is the first week, so there's nothing earlier to compare with.
+- **Emerging:** the wall's daytime cooling advantage shrank from −0.9 to −0.2 °C over the week (new finding 13). The centre-versus-wall CO₂ difference has gone since 11 Dec.
+- **Suggested figure:** a plan view of House 1 with each node at its x/y position, coloured by mean day and night deviation (two small panels, from `positions.csv`). It's the one-glance "where is it hot or cold" figure for the positions section.
+- **Open questions:** which tier each node is on (finding 4); where node 3 hangs; which way the far wall faces and whether afternoon sun reaches it (finding 13); whether there was a power cut around 21:00 on 13 Dec.
+
+## 13 Dec (day 7) — hottest day yet, 33.8 °C
+- The shed average peaked at 32.1 °C (previous record 30.2). Vent 2 reached 33.8 °C, Vent 1 33.7 °C and Node 4 33.5 °C. The worst node spent 2.3 h at 32 °C+ (danger, 11:15–13:55) and 9.8 h at 27 °C+. THI hit 84.2 at Vent 2 at 12:10, the week's second heat-stress emergency.
+- **Analysis:** Node 5 never reached 32 °C (max 30.3 °C, 3.5 °C below Vent 2) and was cooler by day for the 7th day out of 7 (finding 4). Vent 1 by the wall was almost as hot as the centre by day (−0.2 °C, against −0.9 °C on 9–10 Dec), so the wall's daytime advantage has shrunk every day as the days got hotter (new finding 13).
+- **For the write-up:** 13 Dec is the clearest heat-stress case so far. Three of the four inside positions spent 1.5–2.3 h above 32 °C, but Node 5 stayed below 30.5 °C: on the same afternoon, where a bird sits in the house changed its peak temperature by about 3.5 °C.
+- ⚠️ Data stops at about 20:55 farm time on all five nodes at once, and nothing had arrived 3 h later (00:15). That points to the gateway, WiFi or a power cut, not the nodes, which were complete up to then. Because the late evening is missing, today's daily mean (25.3 °C) is biased high; check that tomorrow's run fills the gap.
+
 ## 12 Dec (day 6) — hottest day so far
 - Shed average peaked at 30.2 °C; Vent 2 reached 31.6 °C. About 7.5 h at 27 °C+ (heat stress).
 - Cold before dawn too: up to 6 h below 18 °C (Vent 1 down to 15.6 °C), so a ~15 °C swing in one day.
