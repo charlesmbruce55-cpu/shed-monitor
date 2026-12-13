@@ -1,6 +1,6 @@
 {
  "farm_date": "2026-12-07",
- "generated_utc": "2026-12-13T19:10:09Z",
+ "generated_utc": "2026-12-13T19:17:18Z",
  "data_until_farm": "2026-12-13 16:30",
  "day_number": 1,
  "nodes": {
@@ -183,5 +183,58 @@
    "kind": "gateway",
    "text": "Gaps on all nodes at once around 16:00 (gateway / WiFi / power, not the nodes)"
   }
- ]
+ ],
+ "positions": {
+  "nodes": {
+   "4": {
+    "name": "Node 4",
+    "where": "Centre aisle (rows 2\u20133), near the downwind end",
+    "x": 0.9,
+    "y": 0.495,
+    "day_mean": 26.13,
+    "night_mean": 18.65,
+    "day_dev": 0.94,
+    "night_dev": 0.14,
+    "max": 28.2,
+    "min": 18.6,
+    "h_27_plus": 1.8,
+    "h_below_18": 0.0,
+    "offset_known": true
+   },
+   "5": {
+    "name": "Node 5",
+    "where": "Centre aisle (rows 2\u20133), about two-thirds along",
+    "x": 0.71,
+    "y": 0.495,
+    "day_mean": 24.26,
+    "night_mean": 18.36,
+    "day_dev": -0.94,
+    "night_dev": -0.14,
+    "max": 25.5,
+    "min": 17.7,
+    "h_27_plus": 0.0,
+    "h_below_18": 1.0,
+    "offset_known": true
+   }
+  },
+  "hottest_by_day": "Node 4",
+  "coldest_at_night": "Node 5",
+  "to_date": {
+   "days": 1,
+   "hottest_by_day_count": {
+    "Node 4": 1
+   },
+   "coldest_at_night_count": {
+    "Node 5": 1
+   },
+   "mean_day_dev": {
+    "Node 4": 0.94,
+    "Node 5": -0.94
+   },
+   "mean_night_dev": {
+    "Node 4": 0.14,
+    "Node 5": -0.14
+   }
+  }
+ }
 }

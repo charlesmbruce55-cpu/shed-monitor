@@ -1,6 +1,6 @@
 {
  "farm_date": "2026-12-11",
- "generated_utc": "2026-12-13T19:10:11Z",
+ "generated_utc": "2026-12-13T19:17:20Z",
  "data_until_farm": "2026-12-13 16:30",
  "day_number": 5,
  "nodes": {
@@ -250,5 +250,122 @@
    "kind": "record",
    "text": "Coldest night so far (shed average down to 16.5 \u00b0C; previous 16.9)"
   }
- ]
+ ],
+ "positions": {
+  "nodes": {
+   "1": {
+    "name": "Vent 1",
+    "where": "Side aisle by the far wall (next to row 4), about halfway along",
+    "x": 0.54,
+    "y": 0.94,
+    "day_mean": 27.25,
+    "night_mean": 16.91,
+    "day_dev": -0.06,
+    "night_dev": -0.75,
+    "max": 29.4,
+    "min": 15.6,
+    "h_27_plus": 3.8,
+    "h_below_18": 5.6,
+    "offset_known": false
+   },
+   "2": {
+    "name": "Vent 2",
+    "where": "Centre aisle (rows 2\u20133), about halfway along",
+    "x": 0.55,
+    "y": 0.495,
+    "day_mean": 28.07,
+    "night_mean": 18.35,
+    "day_dev": 0.76,
+    "night_dev": 0.69,
+    "max": 29.9,
+    "min": 17.2,
+    "h_27_plus": 5.7,
+    "h_below_18": 3.2,
+    "offset_known": false
+   },
+   "4": {
+    "name": "Node 4",
+    "where": "Centre aisle (rows 2\u20133), near the downwind end",
+    "x": 0.9,
+    "y": 0.495,
+    "day_mean": 27.69,
+    "night_mean": 17.62,
+    "day_dev": 0.38,
+    "night_dev": -0.04,
+    "max": 29.4,
+    "min": 16.6,
+    "h_27_plus": 5.5,
+    "h_below_18": 3.5,
+    "offset_known": true
+   },
+   "5": {
+    "name": "Node 5",
+    "where": "Centre aisle (rows 2\u20133), about two-thirds along",
+    "x": 0.71,
+    "y": 0.495,
+    "day_mean": 26.23,
+    "night_mean": 17.75,
+    "day_dev": -1.08,
+    "night_dev": 0.09,
+    "max": 27.9,
+    "min": 16.3,
+    "h_27_plus": 2.0,
+    "h_below_18": 3.8,
+    "offset_known": true
+   }
+  },
+  "hottest_by_day": "Vent 2",
+  "coldest_at_night": "Vent 1",
+  "along_aisle": {
+   "order": [
+    "Vent 2",
+    "Node 5",
+    "Node 4"
+   ],
+   "day_gradient_per_house": -0.81,
+   "night_gradient_per_house": -2.04
+  },
+  "across": {
+   "wall": "Vent 1",
+   "centre": "Vent 2",
+   "day_temp_diff": -0.82,
+   "night_temp_diff": -1.44,
+   "co2_mean_wall_vs_centre": [
+    545,
+    540
+   ],
+   "wind_mean_wall_vs_centre": [
+    0.21,
+    0.05
+   ],
+   "rh_mean_wall_vs_centre": [
+    46.4,
+    47.0
+   ]
+  },
+  "to_date": {
+   "days": 5,
+   "hottest_by_day_count": {
+    "Node 4": 2,
+    "Vent 2": 3
+   },
+   "coldest_at_night_count": {
+    "Node 4": 1,
+    "Node 5": 2,
+    "Vent 1": 2
+   },
+   "mean_day_dev": {
+    "Vent 1": 0.03,
+    "Vent 2": 0.91,
+    "Node 4": 0.66,
+    "Node 5": -1.22
+   },
+   "mean_night_dev": {
+    "Vent 1": -0.84,
+    "Vent 2": 0.62,
+    "Node 4": 0.02,
+    "Node 5": 0.07
+   }
+  }
+ }
 }

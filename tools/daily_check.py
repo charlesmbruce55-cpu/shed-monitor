@@ -259,6 +259,73 @@ def main():
                     last = list(m[-7:]) + [S['temp_mean']]
                     if len(last) == 8 and (all(x > m.mean() for x in last) or all(x < m.mean() for x in last)):
                         flag('notable', "Eight days in a row on the same side of the average (a shift in the process?)", 'spc')
+    # ---------- positions: how each spot in the shed compares (the spatial story) ----------
+    pos = {}
+    if len(inside) >= 2:
+        cols = [c for c in inside if c in P]
+        hr = P.index.hour
+        dayM, nightM = (hr >= 10) & (hr < 16), (hr >= 0) & (hr < 6)
+        avg = P[cols].mean(axis=1)
+        xy = {int(r_.node): (r_.x, r_.y, r_.position) for r_ in nodes.itertuples()}
+        rows = []
+        for n in cols:
+            o = rep['nodes'][str(n)]
+            x, y, where = xy.get(n, (None, None, ''))
+            e = {'name': o['name'], 'where': where, 'x': None if pd.isna(x) else float(x), 'y': None if pd.isna(y) else float(y),
+                 'day_mean': r1(P.loc[dayM, n].mean(), 2), 'night_mean': r1(P.loc[nightM, n].mean(), 2),
+                 'day_dev': r1((P.loc[dayM, n] - avg[dayM]).mean(), 2), 'night_dev': r1((P.loc[nightM, n] - avg[nightM]).mean(), 2),
+                 'max': o.get('temp_max'), 'min': o.get('temp_min'), 'h_27_plus': o.get('h_27_plus'), 'h_below_18': o.get('h_below_18'),
+                 'offset_known': n in OFFSETS}
+            pos[str(n)] = e
+            rows.append({'farm_date': day, 'node': n, **{k: e[k] for k in ['x', 'y', 'day_mean', 'night_mean', 'day_dev', 'night_dev', 'max', 'min', 'h_27_plus', 'h_below_18']}})
+        hotd = max(pos.values(), key=lambda e: e['day_dev'] if e['day_dev'] is not None else -99)  # (None = node not running then)
+        coldn = min(pos.values(), key=lambda e: e['night_dev'] if e['night_dev'] is not None else 99)
+        rep['positions'] = {'nodes': pos, 'hottest_by_day': hotd['name'], 'coldest_at_night': coldn['name']}
+        # along the house: centre-aisle nodes (y about 0.5), temperature against distance along the airflow
+        ca = [(e['x'], e['day_mean'], e['night_mean'], e['name']) for e in pos.values() if e['x'] is not None and e['y'] is not None and abs(e['y'] - 0.5) < 0.1]
+        if len(ca) >= 2:
+            ca.sort()
+            xs_ = [c[0] for c in ca]
+            if max(xs_) - min(xs_) >= 0.2:
+                def grad(i):
+                    pts = [(c[0], c[i]) for c in ca if c[i] is not None]
+                    return r1(np.polyfit([p_[0] for p_ in pts], [p_[1] for p_ in pts], 1)[0], 2) if len(pts) >= 2 and max(p_[0] for p_ in pts) - min(p_[0] for p_ in pts) >= 0.2 else None
+                rep['positions']['along_aisle'] = {'order': [c[3] for c in ca], 'day_gradient_per_house': grad(1), 'night_gradient_per_house': grad(2)}
+        # across the house: a wall-side node against the centre-aisle node nearest to it along the house
+        wall = [(k, e) for k, e in pos.items() if e['y'] is not None and e['y'] > 0.8]
+        cen = [(k, e) for k, e in pos.items() if e['y'] is not None and abs(e['y'] - 0.5) < 0.1]
+        if wall and cen:
+            wk, we = wall[0]
+            ck, ce = min(cen, key=lambda t: abs((t[1]['x'] or 0) - (we['x'] or 0)))
+            if abs((ce['x'] or 0) - (we['x'] or 0)) <= 0.2:
+                acr = {'wall': we['name'], 'centre': ce['name'],
+                       'day_temp_diff': r1(we['day_mean'] - ce['day_mean'], 2) if None not in (we['day_mean'], ce['day_mean']) else None,
+                       'night_temp_diff': r1(we['night_mean'] - ce['night_mean'], 2) if None not in (we['night_mean'], ce['night_mean']) else None}
+                wo, co = rep['nodes'][wk], rep['nodes'][ck]
+                for k_ in ['co2_mean', 'wind_mean']:
+                    if wo.get(k_) is not None and co.get(k_) is not None:
+                        acr[k_ + '_wall_vs_centre'] = [wo[k_], co[k_]]
+                rh_w = D[D.node == int(wk)].rh_pct.mean(); rh_c = D[D.node == int(ck)].rh_pct.mean()
+                acr['rh_mean_wall_vs_centre'] = [r1(rh_w), r1(rh_c)]
+                rep['positions']['across'] = acr
+        # running tally over all days so far (reports/daily/positions.csv)
+        pf = os.path.join(OUT, 'positions.csv')
+        old = pd.read_csv(pf) if os.path.exists(pf) else pd.DataFrame()
+        if len(old): old = old[old.farm_date != day]
+        allp = pd.concat([old, pd.DataFrame(rows)], ignore_index=True).sort_values(['farm_date', 'node'])
+        os.makedirs(OUT, exist_ok=True); allp.to_csv(pf, index=False)
+        allp = allp[allp.farm_date <= day]
+        nm_ = {int(k): v for k, v in nname.items()}
+        tally = {}
+        for fdate, g_ in allp.groupby('farm_date'):
+            if g_.node.nunique() < 2: continue
+            h = nm_.get(int(g_.loc[g_.day_dev.idxmax(), 'node'])); c = nm_.get(int(g_.loc[g_.night_dev.idxmin(), 'node']))
+            tally.setdefault(h, [0, 0])[0] += 1; tally.setdefault(c, [0, 0])[1] += 1
+        means = allp.groupby('node')[['day_dev', 'night_dev']].mean().round(2)
+        rep['positions']['to_date'] = {'days': int(allp.farm_date.nunique()),
+            'hottest_by_day_count': {k: v[0] for k, v in tally.items() if v[0]}, 'coldest_at_night_count': {k: v[1] for k, v in tally.items() if v[1]},
+            'mean_day_dev': {nm_.get(int(n)): float(v) for n, v in means.day_dev.items()}, 'mean_night_dev': {nm_.get(int(n)): float(v) for n, v in means.night_dev.items()}}
+
     if outside:
         g = D[D.node == outside[0]]
         if len(g): rep['outside']['node'] = {'name': nname.get(outside[0]), 'temp_min': r1(g.temp_c.min()), 'temp_max': r1(g.temp_c.max())}
@@ -304,6 +371,19 @@ def main():
         if o['type'] == 'vent': bits += [f"CO2 mean {o.get('co2_mean')} max {o.get('co2_max')} ppm", f"air {o.get('wind_mean')} m/s (max {o.get('wind_max')})"]
         if o.get('battery_v') is not None: bits.append(f"batt {o['battery_v']} V")
         lines.append('- ' + '; '.join(bits))
+    PZ = rep.get('positions')
+    if PZ:
+        lines += ['', 'Positions (offset-corrected where known; vent nodes have no co-location offset yet, so treat their differences as ±0.5 °C):']
+        for k, e in PZ['nodes'].items():
+            sg = lambda v: 'n/a' if v is None else f'{v:+}'
+            lines.append(f"- {e['name']} ({e['where']}): day {e['day_mean']} °C ({sg(e['day_dev'])} vs shed average), night {e['night_mean']} °C ({sg(e['night_dev'])})")
+        lines.append(f"Hottest by day: {PZ['hottest_by_day']}; coldest at night: {PZ['coldest_at_night']}.")
+        if 'along_aisle' in PZ: lines.append(f"Along the centre aisle ({' → '.join(PZ['along_aisle']['order'])}, in the airflow direction): {PZ['along_aisle']['day_gradient_per_house']} °C per house length by day, {PZ['along_aisle']['night_gradient_per_house']} at night.")
+        if 'across' in PZ:
+            a = PZ['across']; extra = '; '.join(f"{k.replace('_wall_vs_centre', '')} wall {v[0]} vs centre {v[1]}" for k, v in a.items() if k.endswith('wall_vs_centre'))
+            lines.append(f"Across the house ({a['wall']} by the wall vs {a['centre']} centre): temp day {a['day_temp_diff']} °C, night {a['night_temp_diff']} °C; {extra}.")
+        t = PZ.get('to_date')
+        if t: lines.append(f"So far ({t['days']} days): hottest-by-day count {t['hottest_by_day_count']}; coldest-at-night count {t['coldest_at_night_count']}; mean day deviation {t['mean_day_dev']}; mean night deviation {t['mean_night_dev']}.")
     if rep['events']: lines += ['', 'Events: ' + '; '.join(f"{e['time']} {e['note']}" for e in rep['events'])]
     lines += ['', 'Flags:'] + ([f"- [{f['level']}] {f['text']}" for f in flags] or ['- none'])
     open(os.path.join(OUT, f'{day}.facts.md'), 'w').write('\n'.join(lines) + '\n')
