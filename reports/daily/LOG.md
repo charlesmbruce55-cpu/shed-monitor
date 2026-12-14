@@ -3,6 +3,12 @@
 Newest day at the top. Farm time (UTC+2). Day 1 = 7 Dec 2026 (first full day). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## 14 Dec (day 8) — rainy, cooler; wall gap reopens
+- Cloudy and wet (15 mm rain, 81 % cloud): the shed peaked at 26.8 °C (Vent 2 28.1 °C), with only 1.3 h at 27 °C+ at the worst node, against 9.8 h the day before. Three inside nodes fell by up to 2.3 °C within 20 min around 13:00, probably when the rain arrived.
+- **Analysis:** With the outside peak down to 27.7 °C (35.2 °C on 13 Dec), Vent 1 by the wall was again 0.7 °C cooler than Vent 2 by day (only 0.2 °C yesterday). The gap reopened instead of carrying on shrinking, so it tracks outside heat (r = 0.68 over 6 days) and sensor drift now looks unlikely: finding 13 is now Consistent. Vent 2 was hottest by day again (6 of 6 days) and Node 5 coolest (8 of 8).
+- **For the write-up:** the 13–14 Dec outage is a ready-made root-cause example. The office power went at ~20:50, the gateway wasn't on the inverter, and its backup battery ran flat, so ~10 h were lost on all 5 nodes at once. Dad moved the gateway onto the inverter the same day (finding 11, now Confirmed).
+- ⚠️ Only 64 % of readings arrived on every node: there's no data from 00:00 to ~07:00 (the outage above) and none from 13:40 to 15:10 (while the gateway was moved). So the night position figures and the night shed-versus-outside gap are missing for today, and the daily mean is biased high. The nodes' SD cards should hold the missing night.
+
 ## Week 1 round-up (7–13 Dec)
 - **Position ranking** (mean deviation from the shed average, 9–13 Dec): by day Vent 2 +0.9 > Node 4 +0.3 > Vent 1 +0.2 > Node 5 −1.4 °C; at night Vent 2 +0.5 > Node 5 +0.3 > Node 4 0.0 > Vent 1 −0.8 °C.
 - **Strongest findings:** (1) Vent 2 in the centre aisle is the hot spot: hottest by day on 5 of 5 days and the site of both heat-stress emergencies (THI 82.3 and 84.2). (3) The air there barely moves (0.04–0.07 m/s against a 1.8 m/s target; ~0.2 m/s by the wall), which is probably the root cause. (4) Node 5 has been cooler by day on 7 of 7 days (−1.4 °C), but this needs the tier answer.

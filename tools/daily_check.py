@@ -319,8 +319,9 @@ def main():
         tally = {}
         for fdate, g_ in allp.groupby('farm_date'):
             if g_.node.nunique() < 2: continue
-            h = nm_.get(int(g_.loc[g_.day_dev.idxmax(), 'node'])); c = nm_.get(int(g_.loc[g_.night_dev.idxmin(), 'node']))
-            tally.setdefault(h, [0, 0])[0] += 1; tally.setdefault(c, [0, 0])[1] += 1
+            # skip a measure when no node has it that day (e.g. a gateway outage over the whole night)
+            if g_.day_dev.notna().any(): tally.setdefault(nm_.get(int(g_.loc[g_.day_dev.idxmax(), 'node'])), [0, 0])[0] += 1
+            if g_.night_dev.notna().any(): tally.setdefault(nm_.get(int(g_.loc[g_.night_dev.idxmin(), 'node'])), [0, 0])[1] += 1
         means = allp.groupby('node')[['day_dev', 'night_dev']].mean().round(2)
         rep['positions']['to_date'] = {'days': int(allp.farm_date.nunique()),
             'hottest_by_day_count': {k: v[0] for k, v in tally.items() if v[0]}, 'coldest_at_night_count': {k: v[1] for k, v in tally.items() if v[1]},
@@ -362,7 +363,7 @@ def main():
     if S:
         lines.append(f"Shed (nodes {', '.join(map(str, S['nodes']))}, offset-corrected average): {S['temp_min']}–{S['temp_max']} °C, mean {S['temp_mean']} °C. "
                      f"Hottest node {S['hottest_node_max'][1]} {S['hottest_node_max'][0]} °C; coldest {S['coldest_node_min'][1]} {S['coldest_node_min'][0]} °C; worst THI {S['worst_thi'][0]} ({S['worst_thi'][1]}, {S['worst_thi'][2]}).")
-        if 'shed_minus_outside_night' in S: lines.append(f"Shed minus outside node: night {S['shed_minus_outside_night']:+} °C, day {S['shed_minus_outside_day']:+} °C. Node spread mean {S.get('spread_mean')} °C, max {S.get('spread_max')} at {S.get('spread_max_at')}.")
+        if 'shed_minus_outside_night' in S: sg0 = lambda v: 'n/a' if v is None else f'{v:+}'; lines.append(f"Shed minus outside node: night {sg0(S['shed_minus_outside_night'])} °C, day {sg0(S['shed_minus_outside_day'])} °C. Node spread mean {S.get('spread_mean')} °C, max {S.get('spread_max')} at {S.get('spread_max_at')}.")
     m = rep['outside'].get('model')
     if m: lines.append(f"Outside (weather model): {m['temp_min']}–{m['temp_max']} °C, rain {m['rain_mm']} mm, cloud {m['cloud_mean']}%.")
     for n, o in rep['nodes'].items():
