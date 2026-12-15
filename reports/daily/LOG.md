@@ -3,6 +3,12 @@
 Newest day at the top. Farm time (UTC+2). Day 1 = 7 Dec 2026 (first full day). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## 15 Dec (day 9) — coolest day yet, no heat stress
+- Overcast and wet (17 mm rain): the shed average stayed between 17.4 and 23.5 °C, and for the first time in 9 days no node reached 27 °C. It was cold by the wall instead: Vent 1 spent 7.8 h below 18 °C, the longest recorded so far (2.2 h of it in the late evening), while Vent 2 in the centre never dropped below 18 °C.
+- **Analysis:** On the coolest day, Vent 1 by the wall was 1.0 °C cooler than Vent 2 by day, the widest gap yet (0.2 °C on the hottest day), so finding 13 strengthens (r = −0.72 with the outside peak, 7 days). Node 5 was only 0.6 °C cooler than Node 4, its smallest gap so far (1.5–2.3 °C on 7–13 Dec), so its cool spot probably depends on sunshine and isn't a fixed offset (finding 4).
+- **For the write-up:** at 14:40 Vent 2 sent the impossible 182.7 °C reading and lost its clock in the same reading; both parts share one set of wires, so this was probably one fault with two symptoms, during rain. It shows why the data pipeline needs both a plausibility check and a fallback timestamp (new finding 14).
+- ⚠️ **Vent 2 needs a restart.** Its clock has been lost since 14:40, so its readings still arrive (288 of 288) but carry no time. The nightly script drops them (it reports 62 %), and will show Vent 2 as silent from tomorrow. Pressing its RST button will probably bring the clock back, and it's worth checking the box for water at the same time. Today's Vent 2 figures here use arrival times instead.
+
 ## 14 Dec (day 8) — rainy, cooler; wall gap reopens
 - Cloudy and wet (15 mm rain, 81 % cloud): the shed peaked at 26.8 °C (Vent 2 28.1 °C), with only 1.3 h at 27 °C+ at the worst node, against 9.8 h the day before. Three inside nodes fell by up to 2.3 °C within 20 min around 13:00, probably when the rain arrived.
 - **Analysis:** With the outside peak down to 27.7 °C (35.2 °C on 13 Dec), Vent 1 by the wall was again 0.7 °C cooler than Vent 2 by day (only 0.2 °C yesterday). The gap reopened instead of carrying on shrinking, so it tracks outside heat (r = 0.68 over 6 days) and sensor drift now looks unlikely: finding 13 is now Consistent. Vent 2 was hottest by day again (6 of 6 days) and Node 5 coolest (8 of 8).
