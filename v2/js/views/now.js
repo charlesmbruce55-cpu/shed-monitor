@@ -106,7 +106,7 @@ export function drawMap(body, ctx, valueByNode, opts) {
         s += `<line x1="${L(f0)}" x2="${L(f1)}" y1="${mid}" y2="${mid}" stroke="#cfc9bb" stroke-dasharray="4 3"/>`;
         s += `<text x="${L(f0) + 6}" y="${(A(a) + mid) / 2 + 4}" font-size="10.5" font-weight="700" fill="#5f5a4e">S${2 * i + 1}</text>`;
         s += `<text x="${L(f0) + 6}" y="${(mid + A(b)) / 2 + 4}" font-size="10.5" font-weight="700" fill="#5f5a4e">S${2 * i + 2}</text>`;
-        s += `<text x="${L(f1) - 6}" y="${mid + 4}" text-anchor="end" font-size="10.5" fill="#7d776a">Row ${i + 1}</text>`;
+        s += `<text x="${L(f0) + 32}" y="${mid + 4}" font-size="10" fill="#7d776a" stroke="#e4e0d6" stroke-width="3" paint-order="stroke">Row ${i + 1}</text>`;
       } else {
         s += `<text x="${L(f0) + 6}" y="${(A(a) + A(b)) / 2 + 4}" font-size="11" fill="#7d776a">Row ${i + 1}</text>`;
       }
