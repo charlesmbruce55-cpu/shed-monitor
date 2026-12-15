@@ -40,6 +40,12 @@ def load_raw():
     R['received_utc'] = pd.to_datetime(R['received_utc'], utc=True, errors='coerce')
     R = R.dropna(subset=['reading_utc']).drop_duplicates(['node', 'reading_utc']).sort_values('reading_utc')
     R['farm'] = R['reading_utc'].dt.tz_convert(TZ)
+    # Sensor faults, not weather: e.g. Vent 2 read 182.7 °C / 100 %RH for one reading on 15 Dec 14:40 farm.
+    # Blank that reading's temperature, humidity and THI and flag it X (same rule as v2/js/core.js PLAUSIBLE).
+    bad = R['temp_c'].notna() & ((R['temp_c'] < -10) | (R['temp_c'] > 60))
+    if bad.any():
+        R.loc[bad, ['temp_c', 'rh_pct', 'thi']] = float('nan')
+        R.loc[bad, 'flags'] = R.loc[bad, 'flags'].fillna('').astype(str) + 'X'
     return R
 
 
