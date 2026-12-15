@@ -4,8 +4,8 @@
   "startDate": "2026-12-06 17:00",
   "archiveUrl": "https://github.com/charlesmbruce55-cpu/shed-monitor/tree/main/data",
   "house": {
-    "name": "House 1 \u00b7 19,600 ISA Brown",
-    "note": "4 rows of cages \u00b7 not to scale",
+    "name": "House 1 · 19,600 ISA Brown",
+    "note": "4 rows of cages · each side of a row is one section (S1–S8) · not to scale",
     "rows": [
       [
         0.09,
@@ -28,6 +28,7 @@
       0.06,
       0.94
     ],
-    "airflow": "airflow"
+    "airflow": "airflow",
+    "sections": true
   }
 }

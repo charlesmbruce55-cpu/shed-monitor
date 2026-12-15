@@ -101,7 +101,15 @@ export function drawMap(body, ctx, valueByNode, opts) {
     const [f0, f1] = house.rowsAlong || [0.05, 0.95];
     (house.rows || []).forEach(([a, b], i) => {
       s += `<rect x="${L(f0)}" y="${A(a)}" width="${L(f1) - L(f0)}" height="${A(b) - A(a)}" rx="2" fill="#e4e0d6" stroke="#cfc9bb"/>`;
-      s += `<text x="${L(f0) + 6}" y="${(A(a) + A(b)) / 2 + 4}" font-size="11" fill="#7d776a">Row ${i + 1}</text>`;
+      if (house.sections) {                              // each side of a cage row is one egg-record section
+        const mid = (A(a) + A(b)) / 2;
+        s += `<line x1="${L(f0)}" x2="${L(f1)}" y1="${mid}" y2="${mid}" stroke="#cfc9bb" stroke-dasharray="4 3"/>`;
+        s += `<text x="${L(f0) + 6}" y="${(A(a) + mid) / 2 + 4}" font-size="10.5" font-weight="700" fill="#5f5a4e">S${2 * i + 1}</text>`;
+        s += `<text x="${L(f0) + 6}" y="${(mid + A(b)) / 2 + 4}" font-size="10.5" font-weight="700" fill="#5f5a4e">S${2 * i + 2}</text>`;
+        s += `<text x="${L(f1) - 6}" y="${mid + 4}" text-anchor="end" font-size="10.5" fill="#7d776a">Row ${i + 1}</text>`;
+      } else {
+        s += `<text x="${L(f0) + 6}" y="${(A(a) + A(b)) / 2 + 4}" font-size="11" fill="#7d776a">Row ${i + 1}</text>`;
+      }
     });
     s += `<text x="${sx0}" y="16" font-size="13" font-weight="700" fill="#333">${esc(house.name || 'Shed')}</text>`;
     if (house.note) s += `<text x="${sx0}" y="31" font-size="11.5" fill="#666">${esc(house.note)}</text>`;
