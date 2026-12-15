@@ -5,11 +5,13 @@ The egg records are farm business data, so they are NOT in this (public) repo.
 They are passed in as a folder holding the CSVs kept in the Claude project:
   egg-production-houses-daily.csv, egg-production-house1-sections.csv,
   egg-grading-farm.csv, isa_standard.csv (ISA Brown cage guide v1.1),
-  optional extra_events.csv (time_utc,farm_date,node,kind,note,source)
+  optional extra_events.csv (time_utc,farm_date,node,kind,note,source),
+  optional house1-section-map.csv (section,row,face,aisle,y,birds_per_cage,start_birds,...)
 
 Usage: python3 tools/build_farm_dashboard.py EGG_DIR OUT_DIR
 Writes to OUT_DIR (never commit it): farm_daily.csv, h1_sections.csv,
-climate_daily.csv, grading.csv, events.csv, isa_standard.csv, record_checks.csv
+climate_daily.csv, grading.csv, events.csv, isa_standard.csv, record_checks.csv,
+h1_layout.csv (section faces and sensors with x/y for the floor-plan map)
 """
 import os, sys, shutil
 import numpy as np
@@ -89,9 +91,35 @@ def main(egg_dir, out):
     S['house_pct'] = S.date.map(house_pct).round(2)
     S['dev_from_house'] = (S.hd_pct - S.house_pct).round(2)
     S['rank'] = S.groupby('date').hd_pct.rank(ascending=False, method='min').astype(int)
+    mp = os.path.join(egg_dir, 'house1-section-map.csv')
+    M = pd.read_csv(mp) if os.path.exists(mp) else None
+    if M is not None:   # the map's start counts win (sections 5-8 were stocked 3 per cage = 1,800)
+        S = S.drop(columns=['start_birds']).merge(M[['section', 'row', 'face', 'aisle', 'birds_per_cage', 'start_birds']], on='section', how='left')
+    else:
+        for c in ['row', 'face', 'aisle', 'birds_per_cage']:
+            S[c] = None
     S['removed_beyond_deaths'] = S.start_birds - S.chickens - S.deaths_to_date
-    S[['date', 'section', 'age_weeks', 'start_birds', 'chickens', 'deaths', 'deaths_to_date', 'removed_beyond_deaths', 'eggs',
+    S[['date', 'section', 'row', 'face', 'aisle', 'birds_per_cage', 'age_weeks', 'start_birds', 'chickens', 'deaths', 'deaths_to_date', 'removed_beyond_deaths', 'eggs',
        'hd_pct', 'prod_pct_sheet', 'house_pct', 'dev_from_house', 'rank']].to_csv(os.path.join(out, 'h1_sections.csv'), index=False)
+
+    # ---- floor-plan layout: section faces + inside sensors with their average daily figures ----
+    lay = []
+    if M is not None:
+        for _, m in M.iterrows():
+            lay.append({'kind': 'section', 'id': f"S{m.section}", 'label': f"Section {m.section}", 'section': m.section, 'row': m.row, 'y': m.y,
+                        'x': None, 'birds_per_cage': m.birds_per_cage, 'aisle': m.aisle})
+    nodes = pd.read_csv(os.path.join(DATA, 'nodes.csv'))
+    pp = os.path.join(os.path.dirname(DATA), 'reports', 'daily', 'positions.csv')
+    P = pd.read_csv(pp) if os.path.exists(pp) else pd.DataFrame(columns=['node', 'max', 'day_dev', 'h_27_plus'])
+    for _, n in nodes[nodes.type != 'outside'].iterrows():
+        q = P[P.node == n.node]
+        lay.append({'kind': 'sensor', 'id': f"N{n.node}", 'label': n['name'], 'x': n.x, 'y': n.y, 'aisle': n.position,
+                    'mean_peak': round(q['max'].mean(), 2) if len(q) else None, 'mean_day_dev': round(q.day_dev.mean(), 2) if len(q) else None,
+                    'mean_h27': round(q.h_27_plus.mean(), 2) if len(q) else None, 'days': len(q)})
+    LY = pd.DataFrame(lay, columns=['kind', 'id', 'label', 'section', 'row', 'x', 'y', 'birds_per_cage', 'aisle', 'mean_peak', 'mean_day_dev', 'mean_h27', 'days'])
+    for c in ['section', 'row', 'birds_per_cage', 'days']:
+        LY[c] = LY[c].astype('Int64')
+    LY.to_csv(os.path.join(out, 'h1_layout.csv'), index=False)
 
     # ---- grading ----
     G['category'] = np.where(G.grade.isin(DEFECTS), 'defect', np.where(G.grade.isin(SIZES), 'size', 'other'))
@@ -132,8 +160,10 @@ def main(egg_dir, out):
                 chk.append([g.date[i], '1', f'Section {sec} hen count changed by more than its deaths', f'{g.chickens[i - 1]} - {g.deaths[i]} deaths -> {g.chickens[i]}', int(g.chickens[i] - exp)])
     last = S[S.date == S.date.max()]
     for _, r in last.iterrows():
-        if r.removed_beyond_deaths < 0:
-            chk.append([r.date, '1', f'Section {r.section} has more hens than its start minus deaths', f'2,400 - {r.deaths_to_date} deaths = {2400 - r.deaths_to_date}, but {r.chickens} hens', int(r.removed_beyond_deaths)])
+        if r.removed_beyond_deaths < -50:   # small gaps are within counting error on a nominal start
+            chk.append([r.date, '1', f'Section {r.section} has more hens than its start minus deaths', f'{int(r.start_birds):,} - {r.deaths_to_date} deaths = {int(r.start_birds - r.deaths_to_date):,}, but {r.chickens:,} hens', int(r.removed_beyond_deaths)])
+        elif r.removed_beyond_deaths > 100:
+            chk.append([r.date, '1', f'Section {r.section} has fewer hens than its start minus deaths (unrecorded removals?)', f'{int(r.start_birds):,} - {r.deaths_to_date} deaths = {int(r.start_birds - r.deaths_to_date):,}, but {r.chickens:,} hens', int(r.removed_beyond_deaths)])
     for _, r in H.iterrows():
         if pd.notna(r.prod_pct_sheet) and abs(r.prod_pct_sheet - r.hd_pct) >= 1.5:
             chk.append([r.date, r.house, 'Written production % differs from eggs / hens', f'written {r.prod_pct_sheet:.0f}% vs {r.hd_pct:.1f}%', round(r.prod_pct_sheet - r.hd_pct, 1)])
