@@ -1,3 +1,7 @@
 test/
 node_modules/
 .DS_Store
+
+# farm dashboard build output (private farm data, never commit)
+farm_out/
+__pycache__/
