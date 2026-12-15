@@ -116,26 +116,38 @@ export function recFromRow(arr, dayFirst) {
   const node = parseInt(g(1), 10);
   const recv = toMs(g(0), dayFirst);
   const read = toMs(g(2), dayFirst);
-  let temp = numOrNull(g(3)), rh = numOrNull(g(4));
-  let flags = String(g(10) || '').replace(/[^A-Z]/g, '');
+  const temp = numOrNull(g(3)), rh = numOrNull(g(4));
   let thi = numOrNull(g(14));
-  // A corrupted BME280 read (seen on Vent 2, 15 Dec 14:40 farm: 182.7 °C, 100 %RH) is impossible in a layer shed:
-  // drop its temperature, humidity and THI and mark the reading X, so it can't distort maxima, means or alarms.
-  if (temp !== null && (temp < PLAUSIBLE.temp[0] || temp > PLAUSIBLE.temp[1])) {
-    temp = null; rh = null; thi = null; if (flags.indexOf('X') < 0) flags += 'X';
-  }
   if (thi === null) thi = thiOf(temp, rh);
   const t = read !== null && read > 1600000000000 ? read : recv;
-  return {
+  return cleanRec({
     node: node, t: t, recv: recv, read: read,
     temp: temp, rh: rh, hpa: numOrNull(g(5)), lux: numOrNull(g(6)), wind: numOrNull(g(7)),
-    batt: numOrNull(g(8)), boot: numOrNull(g(9)), flags: flags,
+    batt: numOrNull(g(8)), boot: numOrNull(g(9)), flags: String(g(10) || '').replace(/[^A-Z]/g, ''),
     sdOk: String(g(11) || '').toLowerCase() !== 'no',
     rssi: numOrNull(g(12)), snr: numOrNull(g(13)), thi: thi, band: bandOf(thi),
     co2: numOrNull(g(16)), scdT: numOrNull(g(17)), scdRh: numOrNull(g(18)), windV: numOrNull(g(19)),
     gust: numOrNull(g(20)), revpT: numOrNull(g(21)),
     lag: (read !== null && recv !== null && read > 1600000000000) ? (recv - read) / 1000 : null
-  };
+  });
+}
+// A corrupted BME280 read (seen on Vent 2, 15 Dec 14:40 farm: 182.7 °C, 100 %RH) is impossible in a layer shed:
+// drop its temperature, humidity and THI and mark the reading X, so it can't distort maxima, means or alarms.
+// Also applied to readings already saved in the browser before this rule existed.
+export function cleanRec(r) {
+  if (r && r.temp !== null && r.temp !== undefined && (r.temp < PLAUSIBLE.temp[0] || r.temp > PLAUSIBLE.temp[1])) {
+    r.temp = null; r.rh = null; r.thi = null; r.band = bandOf(null);
+    if ((r.flags || '').indexOf('X') < 0) r.flags = (r.flags || '') + 'X';
+  }
+  return r;
+}
+// Server hourly summaries made before the rule: an hour whose temperature range is impossible loses its T/RH/THI stats.
+export function cleanBucket(b) {
+  const t = b && b.v && b.v.temp;
+  if (t && t.n && ((t.max !== null && t.max > PLAUSIBLE.temp[1]) || (t.min !== null && t.min < PLAUSIBLE.temp[0]))) {
+    ['temp', 'rh', 'thi'].forEach(function (k) { b.v[k] = { n: 0, mean: 0, min: null, max: null }; });
+  }
+  return b;
 }
 export function recKey(r) { return r.node + '|' + r.t + '|' + (r.boot === null ? '' : r.boot); }
 

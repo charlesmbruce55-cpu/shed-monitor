@@ -75,6 +75,10 @@ function dailyObj(cols, row) {
   const o = objFromRow(cols, row);
   C.DAILY_COLUMNS.forEach((c) => { if (c !== 'key' && c !== 'farm_date') o[c] = C.numOrNull(o[c]); });
   o.farm_date = String(o.farm_date).slice(0, 10);
+  // server daily rows made before the PLAUSIBLE rule: an impossible max/min can't be repaired here, so hide it
+  if ((o.temp_max !== null && o.temp_max > C.PLAUSIBLE.temp[1]) || (o.temp_min !== null && o.temp_min < C.PLAUSIBLE.temp[0])) {
+    Object.keys(o).forEach((k) => { if (/^(temp|rh|thi)_/.test(k)) o[k] = null; });
+  }
   return o;
 }
 function powerEvents(recs) {
@@ -126,10 +130,10 @@ export class Store {
     const c = await kvGet('cache');
     if (!c || c.apiUrl !== this.cfg.apiUrl || c.mode !== this.mode || c.v !== 2) return false;
     this.nodes = c.nodes || this.nodes;
-    this.raw = c.raw || []; this.rawKeys = new Set(this.raw.map(C.recKey));
-    this.hourly = new Map((c.hourly || []).map((b) => [b.node + '|' + C.isoUtc(b.hour), b]));
+    this.raw = (c.raw || []).map(C.cleanRec); this.rawKeys = new Set(this.raw.map(C.recKey));
+    this.hourly = new Map((c.hourly || []).map((b) => [b.node + '|' + C.isoUtc(b.hour), C.cleanBucket(b)]));
     this.hourlyFrom = c.hourlyFrom || null;
-    this.daily = c.daily || []; this.events = c.events || [];
+    this.daily = (c.daily || []).map((o) => ((o.temp_max > C.PLAUSIBLE.temp[1] || o.temp_min < C.PLAUSIBLE.temp[0]) ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /^(temp|rh|thi)_/.test(k) ? null : v])) : o)); this.events = c.events || [];
     this.statusRecs = c.statusRecs || []; this.lastBuild = c.lastBuild || '';
     this.lastOk = c.lastOk || 0;
     this.weather = new Map((c.weather || []).map((w) => [w.t, w])); this.weatherFrom = c.weatherFrom || null; this.lastWeather = c.lastWeather || '';
@@ -190,7 +194,7 @@ export class Store {
     const today = C.farmDate(now);
     const need = needFromDate || C.farmDate(now - 8 * C.DAY_MS);
     const fetchHourly = (from, to) => this.api({ view: 'hourly', from, to, cols: HOURLY_COLS.join(',') }).then((j) => {
-      j.rows.forEach((r) => { const b = bucketFromNamed(j.columns, r); this.hourly.set(b.node + '|' + C.isoUtc(b.hour), b); });
+      j.rows.forEach((r) => { const b = C.cleanBucket(bucketFromNamed(j.columns, r)); this.hourly.set(b.node + '|' + C.isoUtc(b.hour), b); });
     });
     if (!this.hourlyFrom || need < this.hourlyFrom) {
       jobs.push(fetchHourly(need, this.hourlyFrom || today).then(() => { this.hourlyFrom = need; this.t.hourly = now; }));
