@@ -6,7 +6,8 @@ They are passed in as a folder holding the CSVs kept in the Claude project:
   egg-production-houses-daily.csv, egg-production-house1-sections.csv,
   egg-grading-farm.csv, isa_standard.csv (ISA Brown cage guide v1.1),
   optional extra_events.csv (time_utc,farm_date,node,kind,note,source),
-  optional house1-section-map.csv (section,row,face,aisle,y,birds_per_cage,start_birds,...)
+  optional house1-section-map.csv (section,row,face,aisle,y,birds_per_cage,start_birds,...),
+  optional egg-grading-written-totals.csv (graded_on,written_total)
 
 Usage: python3 tools/build_farm_dashboard.py EGG_DIR OUT_DIR
 Writes to OUT_DIR (never commit it): farm_daily.csv, h1_sections.csv,
@@ -22,7 +23,6 @@ from daily_check import load_raw, start_time, shed_series, DATA, TZ  # same meth
 
 MATURE = ['3A', '3B', '3C', '4A', '4B']           # control houses for House 1 (House 2 is still coming into lay)
 DEFECTS = {'Dirty', 'Breakages', 'Pulp', 'Rejects', 'Discards'}
-WRITTEN_GRADED = {'2026-12-14': 58250}         # 'eggs graded' total written on each grading sheet
 SIZES = ['Extra large', 'Large', 'Standard', 'Medium', 'Small', 'Pullets']
 
 
@@ -173,8 +173,10 @@ def main(egg_dir, out):
         small += sum(1 for i in range(1, len(g)) if 0 < abs(g.chickens[i] - (g.chickens[i - 1] - g.deaths[i])) < 3)
     if small:
         chk.append([S.date.max(), '1', 'Hen counts off by 1-2 from the deaths written (deaths probably booked a day early or late)', f'{small} times so far', small])
+    wp = os.path.join(egg_dir, 'egg-grading-written-totals.csv')   # 'eggs graded' total written on each sheet (private)
+    written = dict(pd.read_csv(wp).values.tolist()) if os.path.exists(wp) else {}
     for d, g in G.groupby('graded_on'):
-        w = WRITTEN_GRADED.get(d)
+        w = written.get(d)
         if w and int(g.eggs.sum()) != w:
             chk.append([d, 'farm', 'Grading sheet: grades add up to a different total than written', f'{int(g.eggs.sum()):,} vs written {w:,}', int(g.eggs.sum() - w)])
     pd.DataFrame(chk, columns=['date', 'house', 'check', 'detail', 'size']).sort_values('date').to_csv(os.path.join(out, 'record_checks.csv'), index=False)
