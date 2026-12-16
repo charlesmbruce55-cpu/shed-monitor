@@ -1,6 +1,6 @@
 {
  "farm_date": "2026-12-15",
- "generated_utc": "2026-12-15T22:16:25Z",
+ "generated_utc": "2026-12-16T08:53:42Z",
  "data_until_farm": "2026-12-16 00:15",
  "day_number": 9,
  "nodes": {
@@ -46,41 +46,44 @@
   "2": {
    "name": "Vent 2",
    "type": "vent",
-   "readings": 177,
-   "completeness_pct": 61.5,
+   "readings": 288,
+   "completeness_pct": 100.0,
    "gaps": [],
    "flags": {
-    "X": 1
+    "X": 1,
+    "C": 111,
+    "W": 1,
+    "T": 111
    },
    "late_readings": 0,
-   "battery_v": 4.045,
+   "battery_v": 4.051,
    "rssi_median": -90,
    "rssi_min": -112,
    "temp_min": 18.1,
    "temp_min_at": "04:00",
    "temp_max": 24.8,
    "temp_max_at": "12:15",
-   "temp_mean": 20.36,
+   "temp_mean": 20.21,
    "h_below_18": 0.0,
-   "h_18_24": 14.2,
+   "h_18_24": 23.5,
    "h_27_plus": 0.0,
    "h_32_plus": 0.0,
    "h_35_plus": 0.0,
    "rh_min": 58.4,
    "rh_max": 83.1,
-   "h_rh_over_70": 10.5,
+   "h_rh_over_70": 19.8,
    "thi_max": 72.7,
    "thi_max_at": "12:15",
    "thi_band_h": {
-    "comfort": 12.0,
+    "comfort": 21.2,
     "alert": 2.7,
     "EMERGENCY": 0.1
    },
-   "co2_mean": 549,
-   "co2_max": 622,
-   "co2_max_at": "14:40",
+   "co2_mean": 564,
+   "co2_max": 720,
+   "co2_max_at": "15:32",
    "h_co2_over_2500": 0.0,
-   "wind_mean": 0.04,
+   "wind_mean": 0.03,
    "wind_max": 0.13,
    "gust_max": 0.57,
    "lux_max": 3.3
@@ -197,7 +200,7 @@
   ],
   "temp_min": 17.4,
   "temp_max": 23.5,
-  "temp_mean": 19.39,
+  "temp_mean": 19.48,
   "hottest_node_max": [
    24.8,
    "Vent 2"
@@ -211,11 +214,11 @@
    "Vent 2",
    "12:15"
   ],
-  "spread_mean": 1.2,
+  "spread_mean": 1.4,
   "spread_max": 2.1,
   "spread_max_at": "14:00",
   "shed_minus_outside_night": 1.02,
-  "shed_minus_outside_day": 0.57,
+  "shed_minus_outside_day": 0.59,
   "days_in_history": 6
  },
  "outside": {
@@ -236,8 +239,13 @@
  "flags": [
   {
    "level": "problem",
-   "kind": "completeness",
-   "text": "Vent 2: only 62% of readings arrived"
+   "kind": "sensor",
+   "text": "Vent 2: CO2 sensor problem on 111 readings"
+  },
+  {
+   "level": "info",
+   "kind": "sensor",
+   "text": "Vent 2: airflow sensor flag (W) on 1 readings"
   },
   {
    "level": "info",
@@ -264,7 +272,7 @@
     "y": 0.94,
     "day_mean": 21.41,
     "night_mean": 17.63,
-    "day_dev": -0.23,
+    "day_dev": -0.26,
     "night_dev": -0.58,
     "max": 24.5,
     "min": 16.8,
@@ -277,9 +285,9 @@
     "where": "Centre aisle (rows 2\u20133), about halfway along",
     "x": 0.55,
     "y": 0.495,
-    "day_mean": 22.77,
+    "day_mean": 22.41,
     "night_mean": 18.94,
-    "day_dev": 0.8,
+    "day_dev": 0.75,
     "night_dev": 0.73,
     "max": 24.8,
     "min": 18.1,
@@ -294,7 +302,7 @@
     "y": 0.495,
     "day_mean": 21.74,
     "night_mean": 18.17,
-    "day_dev": 0.1,
+    "day_dev": 0.07,
     "night_dev": -0.04,
     "max": 24.3,
     "min": 17.4,
@@ -309,7 +317,7 @@
     "y": 0.495,
     "day_mean": 21.1,
     "night_mean": 18.1,
-    "day_dev": -0.54,
+    "day_dev": -0.57,
     "night_dev": -0.11,
     "max": 23.0,
     "min": 17.1,
@@ -326,25 +334,25 @@
     "Node 5",
     "Node 4"
    ],
-   "day_gradient_per_house": -2.75,
+   "day_gradient_per_house": -1.75,
    "night_gradient_per_house": -2.12
   },
   "across": {
    "wall": "Vent 1",
    "centre": "Vent 2",
-   "day_temp_diff": -1.36,
+   "day_temp_diff": -1.0,
    "night_temp_diff": -1.31,
    "co2_mean_wall_vs_centre": [
     532,
-    549
+    564
    ],
    "wind_mean_wall_vs_centre": [
     0.19,
-    0.04
+    0.03
    ],
    "rh_mean_wall_vs_centre": [
     81.7,
-    74.6
+    76.6
    ]
   },
   "to_date": {
@@ -362,7 +370,7 @@
     "Vent 1": 0.1,
     "Vent 2": 0.83,
     "Node 4": 0.43,
-    "Node 5": -1.14
+    "Node 5": -1.15
    },
    "mean_night_dev": {
     "Vent 1": -0.76,

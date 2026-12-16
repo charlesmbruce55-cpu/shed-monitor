@@ -38,6 +38,16 @@ def load_raw():
     R = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
     R['reading_utc'] = pd.to_datetime(R['reading_utc'], utc=True, errors='coerce')
     R['received_utc'] = pd.to_datetime(R['received_utc'], utc=True, errors='coerce')
+    # A node that has lost its clock (e.g. Vent 2 from 15 Dec 14:40, flag C) sends readings with no time.
+    # Time them by arrival minus that node's usual delay (~90 s) instead of dropping them, and flag them T.
+    if 'received_utc' in R:
+        R['received_utc'] = pd.to_datetime(R['received_utc'], utc=True, errors='coerce')
+        miss = R['reading_utc'].isna() & R['received_utc'].notna()
+        if miss.any():
+            lag = (R['received_utc'] - R['reading_utc']).dt.total_seconds()
+            med = lag[(lag > 0) & (lag < 600)].groupby(R['node']).median()
+            R.loc[miss, 'reading_utc'] = R.loc[miss, 'received_utc'] - pd.to_timedelta(R.loc[miss, 'node'].map(med).fillna(90), unit='s')
+            R.loc[miss, 'flags'] = R.loc[miss, 'flags'].fillna('').astype(str) + 'T'
     R = R.dropna(subset=['reading_utc']).drop_duplicates(['node', 'reading_utc']).sort_values('reading_utc')
     R['farm'] = R['reading_utc'].dt.tz_convert(TZ)
     # Sensor faults, not weather: e.g. Vent 2 read 182.7 °C / 100 %RH for one reading on 15 Dec 14:40 farm.
