@@ -3,6 +3,13 @@
 Newest day at the top. Farm time (UTC+2). Day 1 = 7 Dec 2026 (first full day). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## 16 Dec (day 10) — cloudy, mild; vent nodes lose power
+- Second day in a row with no heat stress: the shed average stayed between 17.0 and 24.6 °C, and the hottest reading was 26.1 °C (Vent 2, 11:37). It was cold before dawn again, worst by the wall: 7.3 h below 18 °C at Vent 1 against 2.0 h at Vent 2.
+- **Analysis:** Vent 2 was hottest by day again (8 of 8 days) and Vent 1 coldest at night (6 of 6 recorded nights, 1.5 °C below Vent 2), so findings 1 and 2 hold. Node 5 was coolest by day for the 10th day out of 10, and its air holds the same moisture as Node 4's, so a leak or wet floor probably isn't the reason (finding 4).
+- **For the write-up:** both vent nodes went dead from 13:05 to 14:10 (probably a power cut), but the gateway and the three battery nodes carried on without a gap, so Dad's 14 Dec gateway fix seems to have worked. It also exposed the next weak point: the vent nodes' backup batteries aren't keeping them running (new finding 15).
+- ⚠️ **Check the battery switch inside both vent boxes.** The two have restarted from zero together at least 11 times since 10 Dec and have never once reported running on battery. Today's missing hour won't be on their SD cards either.
+- ⚠️ **Vent 2's clock is still lost, even after that full restart,** so pressing RST probably won't fix it as suggested yesterday. The clock module probably needs reseating, or setting again from a laptop. Its readings still arrive and its CO₂ sensor is fine: the "CO2 sensor problem" in the facts file is the clock flag with the wrong label.
+
 ## 15 Dec (day 9) — coolest day yet, no heat stress
 - Overcast and wet (17 mm rain): the shed average stayed between 17.4 and 23.5 °C, and for the first time in 9 days no node reached 27 °C. It was cold by the wall instead: Vent 1 spent 7.8 h below 18 °C, the longest recorded so far (2.2 h of it in the late evening), while Vent 2 in the centre never dropped below 18 °C.
 - **Analysis:** On the coolest day, Vent 1 by the wall was 1.0 °C cooler than Vent 2 by day, the widest gap yet (0.2 °C on the hottest day), so finding 13 strengthens (r = −0.72 with the outside peak, 7 days). Node 5 was only 0.6 °C cooler than Node 4, its smallest gap so far (1.5–2.3 °C on 7–13 Dec), so its cool spot probably depends on sunshine and isn't a fixed offset (finding 4).
