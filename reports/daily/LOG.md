@@ -3,6 +3,12 @@
 Newest day at the top. Farm time (UTC+2). Day 1 = 7 Dec 2026 (first full day). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## 17 Dec (day 11) — heat returns, driest afternoon yet
+- After two days with no heat stress, the shed average ran from 17.1 to 29.8 °C. Vent 2 peaked at 31.3 °C (14:34) and spent 7.1 h at 27 °C+, while Vent 1 by the wall spent 5.6 h below 18 °C before dawn (low 16.0 °C).
+- **Analysis:** The wall-versus-centre pattern passed its first prediction: with outside peaking at 31.1 °C, the earlier days pointed to Vent 1 being 0.68 °C cooler than Vent 2 by day, and it was 0.73 °C (finding 13). Node 5 was 2.1 °C cooler than Node 4 by day, and over 11 days that gap opens after sunrise and is gone by about 18:00, so shade or less roof heat is now the leading explanation (finding 4).
+- **For the write-up:** humidity fell to 12–19 % across the five nodes, and that kept the heat-stress index down. At the same 30–31 °C, Vent 2's THI averaged 76.7, against 80.0 on the more humid 10 Dec, so temperature alone misranks the hot days (new finding 16).
+- ⚠️ The outside-weather feed hasn't updated since 16 Dec 12:41, so 17 Dec's weather figures are the forecast, not what happened. It paused like this on 8–10 Dec and came back by itself.
+
 ## 16 Dec (day 10) — cloudy, mild; vent nodes lose power
 - Second day in a row with no heat stress: the shed average stayed between 17.0 and 24.6 °C, and the hottest reading was 26.1 °C (Vent 2, 11:37). It was cold before dawn again, worst by the wall: 7.3 h below 18 °C at Vent 1 against 2.0 h at Vent 2.
 - **Analysis:** Vent 2 was hottest by day again (8 of 8 days) and Vent 1 coldest at night (6 of 6 recorded nights, 1.5 °C below Vent 2), so findings 1 and 2 hold. Node 5 was coolest by day for the 10th day out of 10, and its air holds the same moisture as Node 4's, so a leak or wet floor probably isn't the reason (finding 4).
