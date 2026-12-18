@@ -3,6 +3,12 @@
 Newest day at the top. Farm time (UTC+2). Day 1 = 7 Dec 2026 (first full day). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## 18 Dec (day 12) — second-hottest day, third THI emergency
+- The shed average ran from 17.7 to 31.2 °C, the second-hottest day after 13 Dec (32.1 °C). The facts file calls it a record, but its check skips 13 Dec because that day was incomplete. Vent 2 peaked at 32.8 °C and hit THI 82.7 at 13:34. The worst node spent 1.7 h at 32 °C+, and Vent 2 and Node 4 spent 8.2–8.5 h at 27 °C+.
+- **Analysis:** Node 5 was 2.4 °C cooler than Node 4 by day, its widest gap in 12 days, on a sunny day, and over the 12 days the gap tracks midday sunshine (r = 0.74), so the shade explanation keeps strengthening (finding 4). The wall stayed 1.0 °C cooler than Vent 2 on a hot day, where finding 13 predicted 0.55 °C, so that finding weakens (r down from −0.71 to −0.55).
+- **For the write-up:** the THI passed the 81 emergency line at three of the four inside positions (Vent 2 82.7, Vent 1 82.1, Node 4 81.6), but Node 5, in the same centre aisle, peaked at only 78.0. All three emergencies so far (10, 13 and 18 Dec) peaked at Vent 2.
+- ⚠️ Both vent nodes restarted together three times in the afternoon heat (13:50, 15:05, 15:25), probably because of mains blips. They lost about 20 min (14:45–15:05), so the battery switch is still worth checking (finding 15). The first CO₂ reading after a restart is usually low (new finding 17).
+
 ## 17 Dec (day 11) — heat returns, driest afternoon yet
 - After two days with no heat stress, the shed average ran from 17.1 to 29.8 °C. Vent 2 peaked at 31.3 °C (14:34) and spent 7.1 h at 27 °C+, while Vent 1 by the wall spent 5.6 h below 18 °C before dawn (low 16.0 °C).
 - **Analysis:** The wall-versus-centre pattern passed its first prediction: with outside peaking at 31.1 °C, the earlier days pointed to Vent 1 being 0.68 °C cooler than Vent 2 by day, and it was 0.73 °C (finding 13). Node 5 was 2.1 °C cooler than Node 4 by day, and over 11 days that gap opens after sunrise and is gone by about 18:00, so shade or less roof heat is now the leading explanation (finding 4).
