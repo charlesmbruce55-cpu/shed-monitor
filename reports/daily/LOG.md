@@ -3,6 +3,14 @@
 Newest day at the top. Farm time (UTC+2). Day 1 = 7 Dec 2026 (first full day). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## 19 Dec (day 13) — second-hottest day, fourth THI emergency
+- The shed average ran from 18.0 to 31.6 °C (mean 25.0 °C), second only to 13 Dec on both counts (the facts file's "record" again skips 13 Dec). Vent 2 peaked at 33.4 °C and THI 83.3 (13:24) and spent 2.9 h in the emergency band and 2.2 h at 32 °C+. Vent 1 (81.9) and Node 4 (82.4) also passed THI 81, but Node 5 didn't (79.2).
+- The day was in control on the I-MR check (mean 25.0 °C, limits 18.5–26.7 °C), but it was the third rise in a row (23.1 → 24.0 → 25.0 °C).
+- **Analysis:** Node 5 passed its second sunshine prediction: the first 12 days predicted it would be 2.0 °C cooler than Node 4 by day, and it was 1.9 °C, so the shade explanation holds (finding 4, r = −0.77 with midday cloud over 13 days). The wall gap missed again (0.89 °C against 0.64 °C predicted), so "the wall's advantage disappears on hot days" moves to *Didn't hold up*, and finding 13 now reads as a steady ~0.8 °C daytime gap.
+- **For the write-up:** on the last two hot days the centre hot spot spent longer in the THI emergency band than the open air outside (Vent 2 2.9 h against 2.2 h at node 3 today, 1.6 h against 1.0 h on 18 Dec), while Node 5 in the same aisle has never reached the band in 13 days. One thermometer per shed would miss this.
+- ⚠️ Both vent nodes went quiet together at 11:30–11:35 and restarted at 11:49–11:50, losing 15–20 min in the late-morning heat, and their first CO₂ readings after the restart were 140–170 ppm low again (findings 15, 17). The battery switch check is still outstanding.
+- ⚠️ Node 5's battery is falling about 7× faster than nodes 3 and 4 over the last two nights (3.895 → 3.850 V at 02:00–04:00). That isn't urgent (about 3 weeks to 3.4 V at this rate), but it's worth watching (new finding 18).
+
 ## 18 Dec (day 12) — second-hottest day, third THI emergency
 - The shed average ran from 17.7 to 31.2 °C, the second-hottest day after 13 Dec (32.1 °C). The facts file calls it a record, but its check skips 13 Dec because that day was incomplete. Vent 2 peaked at 32.8 °C and hit THI 82.7 at 13:34. The worst node spent 1.7 h at 32 °C+, and Vent 2 and Node 4 spent 8.2–8.5 h at 27 °C+.
 - **Analysis:** Node 5 was 2.4 °C cooler than Node 4 by day, its widest gap in 12 days, on a sunny day, and over the 12 days the gap tracks midday sunshine (r = 0.74), so the shade explanation keeps strengthening (finding 4). The wall stayed 1.0 °C cooler than Vent 2 on a hot day, where finding 13 predicted 0.55 °C, so that finding weakens (r down from −0.71 to −0.55).

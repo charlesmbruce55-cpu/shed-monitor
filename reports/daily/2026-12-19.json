@@ -1,0 +1,418 @@
+{
+ "farm_date": "2026-12-19",
+ "generated_utc": "2026-12-19T22:16:26Z",
+ "data_until_farm": "2026-12-20 00:15",
+ "day_number": 13,
+ "nodes": {
+  "1": {
+   "name": "Vent 1",
+   "type": "vent",
+   "readings": 286,
+   "completeness_pct": 99.3,
+   "gaps": [
+    {
+     "from": "11:35",
+     "to": "11:50",
+     "min": 15
+    }
+   ],
+   "flags": {
+    "W": 1
+   },
+   "late_readings": 0,
+   "battery_v": 4.39,
+   "rssi_median": -71,
+   "rssi_min": -82,
+   "temp_min": 17.1,
+   "temp_min_at": "05:25",
+   "temp_max": 32.6,
+   "temp_max_at": "14:25",
+   "temp_mean": 24.69,
+   "h_below_18": 1.9,
+   "h_18_24": 9.4,
+   "h_27_plus": 8.8,
+   "h_32_plus": 0.7,
+   "h_35_plus": 0.0,
+   "rh_min": 25.6,
+   "rh_max": 66.1,
+   "h_rh_over_70": 0.0,
+   "thi_max": 81.9,
+   "thi_max_at": "14:25",
+   "thi_band_h": {
+    "comfort": 11.2,
+    "danger": 7.5,
+    "alert": 4.6,
+    "EMERGENCY": 0.5
+   },
+   "co2_mean": 608,
+   "co2_max": 797,
+   "co2_max_at": "15:45",
+   "h_co2_over_2500": 0.0,
+   "wind_mean": 0.21,
+   "wind_max": 0.4,
+   "gust_max": 1.61,
+   "lux_max": 11.7
+  },
+  "2": {
+   "name": "Vent 2",
+   "type": "vent",
+   "readings": 287,
+   "completeness_pct": 99.7,
+   "gaps": [
+    {
+     "from": "11:30",
+     "to": "11:49",
+     "min": 19
+    }
+   ],
+   "flags": {
+    "C": 287,
+    "T": 287,
+    "W": 1
+   },
+   "late_readings": 0,
+   "battery_v": 4.022,
+   "rssi_median": -88,
+   "rssi_min": -103,
+   "temp_min": 18.7,
+   "temp_min_at": "05:10",
+   "temp_max": 33.4,
+   "temp_max_at": "13:29",
+   "temp_mean": 25.62,
+   "h_below_18": 0.0,
+   "h_18_24": 10.4,
+   "h_27_plus": 9.6,
+   "h_32_plus": 2.2,
+   "h_35_plus": 0.0,
+   "rh_min": 27.2,
+   "rh_max": 62.9,
+   "h_rh_over_70": 0.0,
+   "thi_max": 83.3,
+   "thi_max_at": "13:24",
+   "thi_band_h": {
+    "comfort": 9.2,
+    "danger": 6.3,
+    "alert": 5.4,
+    "EMERGENCY": 2.9
+   },
+   "co2_mean": 644,
+   "co2_max": 809,
+   "co2_max_at": "22:24",
+   "h_co2_over_2500": 0.0,
+   "wind_mean": 0.02,
+   "wind_max": 0.07,
+   "gust_max": 0.39,
+   "lux_max": 11.7
+  },
+  "3": {
+   "name": "Node 3 (outside)",
+   "type": "outside",
+   "readings": 145,
+   "completeness_pct": 100.7,
+   "gaps": [],
+   "flags": {},
+   "late_readings": 0,
+   "battery_v": 3.902,
+   "battery_v_per_day": -0.0024,
+   "days_to_3v4": 212,
+   "rssi_median": -80,
+   "rssi_min": -93,
+   "temp_min": 17.8,
+   "temp_min_at": "05:20",
+   "temp_max": 33.5,
+   "temp_max_at": "11:40",
+   "temp_mean": 25.57,
+   "h_below_18": 0.5,
+   "h_18_24": 10.0,
+   "h_27_plus": 10.0,
+   "h_32_plus": 2.3,
+   "h_35_plus": 0.0,
+   "rh_min": 26.7,
+   "rh_max": 66.6,
+   "h_rh_over_70": 0.0,
+   "thi_max": 83.4,
+   "thi_max_at": "11:40",
+   "thi_band_h": {
+    "comfort": 9.8,
+    "danger": 7.3,
+    "alert": 4.8,
+    "EMERGENCY": 2.2
+   },
+   "lux_max": 60.0
+  },
+  "4": {
+   "name": "Node 4",
+   "type": "basic",
+   "readings": 144,
+   "completeness_pct": 100.0,
+   "gaps": [],
+   "flags": {},
+   "late_readings": 0,
+   "battery_v": 3.915,
+   "battery_v_per_day": -0.0018,
+   "rssi_median": -84,
+   "rssi_min": -99,
+   "temp_min": 18.0,
+   "temp_min_at": "05:29",
+   "temp_max": 33.0,
+   "temp_max_at": "13:29",
+   "temp_mean": 25.32,
+   "h_below_18": 0.0,
+   "h_18_24": 10.7,
+   "h_27_plus": 9.5,
+   "h_32_plus": 1.8,
+   "h_35_plus": 0.0,
+   "rh_min": 28.4,
+   "rh_max": 63.7,
+   "h_rh_over_70": 0.0,
+   "thi_max": 82.4,
+   "thi_max_at": "13:29",
+   "thi_band_h": {
+    "comfort": 9.7,
+    "danger": 7.3,
+    "alert": 5.2,
+    "EMERGENCY": 1.8
+   },
+   "lux_max": 2.5
+  },
+  "5": {
+   "name": "Node 5",
+   "type": "basic",
+   "readings": 145,
+   "completeness_pct": 100.7,
+   "gaps": [],
+   "flags": {},
+   "late_readings": 0,
+   "battery_v": 3.828,
+   "battery_v_per_day": -0.0117,
+   "days_to_3v4": 36,
+   "rssi_median": -77,
+   "rssi_min": -87,
+   "temp_min": 18.3,
+   "temp_min_at": "05:20",
+   "temp_max": 30.0,
+   "temp_max_at": "14:20",
+   "temp_mean": 24.53,
+   "h_below_18": 0.0,
+   "h_18_24": 11.3,
+   "h_27_plus": 8.5,
+   "h_32_plus": 0.0,
+   "h_35_plus": 0.0,
+   "rh_min": 34.5,
+   "rh_max": 69.4,
+   "h_rh_over_70": 0.0,
+   "thi_max": 79.2,
+   "thi_max_at": "12:19",
+   "thi_band_h": {
+    "comfort": 9.8,
+    "danger": 8.5,
+    "alert": 5.8
+   },
+   "lux_max": 2.5
+  }
+ },
+ "shed": {
+  "nodes": [
+   "1",
+   "2",
+   "4",
+   "5"
+  ],
+  "temp_min": 18.0,
+  "temp_max": 31.6,
+  "temp_mean": 25.0,
+  "hottest_node_max": [
+   33.4,
+   "Vent 2"
+  ],
+  "coldest_node_min": [
+   17.1,
+   "Vent 1"
+  ],
+  "worst_thi": [
+   83.3,
+   "Vent 2",
+   "13:24"
+  ],
+  "spread_mean": 1.54,
+  "spread_max": 3.1,
+  "spread_max_at": "12:30",
+  "shed_minus_outside_night": 0.5,
+  "shed_minus_outside_day": -0.5,
+  "days_in_history": 10
+ },
+ "outside": {
+  "node": {
+   "name": "Node 3 (outside)",
+   "temp_min": 17.8,
+   "temp_max": 33.5
+  },
+  "model": {
+   "temp_min": 18.4,
+   "temp_max": 32.3,
+   "rain_mm": 0.0,
+   "cloud_mean": 52,
+   "kind": "forecast/past"
+  }
+ },
+ "events": [],
+ "flags": [
+  {
+   "level": "info",
+   "kind": "sensor",
+   "text": "Vent 1: airflow sensor flag (W) on 1 readings"
+  },
+  {
+   "level": "problem",
+   "kind": "sensor",
+   "text": "Vent 2: CO2 sensor problem on 287 readings"
+  },
+  {
+   "level": "info",
+   "kind": "sensor",
+   "text": "Vent 2: airflow sensor flag (W) on 1 readings"
+  },
+  {
+   "level": "notable",
+   "kind": "heat",
+   "text": "Heat-stress emergency: THI 83.3 at Vent 2 (13:24)"
+  },
+  {
+   "level": "info",
+   "kind": "heat",
+   "text": "Up to 9.6 h at 27 \u00b0C or above (ISA heat stress) at the worst node"
+  },
+  {
+   "level": "notable",
+   "kind": "heat",
+   "text": "Up to 2.2 h at 32 \u00b0C or above (danger) at the worst node"
+  },
+  {
+   "level": "info",
+   "kind": "cold",
+   "text": "Up to 1.9 h below 18 \u00b0C (ISA too cold) before dawn"
+  },
+  {
+   "level": "notable",
+   "kind": "record",
+   "text": "Hottest day so far (shed average peaked at 31.6 \u00b0C; previous best 31.2)"
+  }
+ ],
+ "positions": {
+  "nodes": {
+   "1": {
+    "name": "Vent 1",
+    "where": "Side aisle by the far wall (next to row 4), about halfway along",
+    "x": 0.54,
+    "y": 0.94,
+    "day_mean": 30.69,
+    "night_mean": 18.56,
+    "day_dev": 0.1,
+    "night_dev": -0.75,
+    "max": 32.6,
+    "min": 17.1,
+    "h_27_plus": 8.8,
+    "h_below_18": 1.9,
+    "offset_known": false
+   },
+   "2": {
+    "name": "Vent 2",
+    "where": "Centre aisle (rows 2\u20133), about halfway along",
+    "x": 0.55,
+    "y": 0.495,
+    "day_mean": 31.58,
+    "night_mean": 19.88,
+    "day_dev": 0.99,
+    "night_dev": 0.56,
+    "max": 33.4,
+    "min": 18.7,
+    "h_27_plus": 9.6,
+    "h_below_18": 0.0,
+    "offset_known": false
+   },
+   "4": {
+    "name": "Node 4",
+    "where": "Centre aisle (rows 2\u20133), near the downwind end",
+    "x": 0.9,
+    "y": 0.495,
+    "day_mean": 31.02,
+    "night_mean": 19.14,
+    "day_dev": 0.42,
+    "night_dev": -0.17,
+    "max": 33.0,
+    "min": 18.0,
+    "h_27_plus": 9.5,
+    "h_below_18": 0.0,
+    "offset_known": true
+   },
+   "5": {
+    "name": "Node 5",
+    "where": "Centre aisle (rows 2\u20133), about two-thirds along",
+    "x": 0.71,
+    "y": 0.495,
+    "day_mean": 29.09,
+    "night_mean": 19.67,
+    "day_dev": -1.51,
+    "night_dev": 0.36,
+    "max": 30.0,
+    "min": 18.3,
+    "h_27_plus": 8.5,
+    "h_below_18": 0.0,
+    "offset_known": true
+   }
+  },
+  "hottest_by_day": "Vent 2",
+  "coldest_at_night": "Vent 1",
+  "along_aisle": {
+   "order": [
+    "Vent 2",
+    "Node 5",
+    "Node 4"
+   ],
+   "day_gradient_per_house": -1.24,
+   "night_gradient_per_house": -2.14
+  },
+  "across": {
+   "wall": "Vent 1",
+   "centre": "Vent 2",
+   "day_temp_diff": -0.89,
+   "night_temp_diff": -1.32,
+   "co2_mean_wall_vs_centre": [
+    608,
+    644
+   ],
+   "wind_mean_wall_vs_centre": [
+    0.21,
+    0.02
+   ],
+   "rh_mean_wall_vs_centre": [
+    45.2,
+    46.1
+   ]
+  },
+  "to_date": {
+   "days": 13,
+   "hottest_by_day_count": {
+    "Node 4": 2,
+    "Vent 2": 11
+   },
+   "coldest_at_night_count": {
+    "Node 4": 1,
+    "Node 5": 2,
+    "Vent 1": 9
+   },
+   "mean_day_dev": {
+    "Vent 1": 0.12,
+    "Vent 2": 0.9,
+    "Node 4": 0.42,
+    "Node 5": -1.28
+   },
+   "mean_night_dev": {
+    "Vent 1": -0.75,
+    "Vent 2": 0.63,
+    "Node 4": -0.01,
+    "Node 5": 0.11
+   }
+  }
+ }
+}
