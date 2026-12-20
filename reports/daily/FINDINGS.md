@@ -5,7 +5,6 @@ A running list of patterns from the House 1 data, kept up to date by the nightly
 - **Status key:** *Emerging* (1–4 days), *Consistent* (5+ days, same direction), *Confirmed* (2+ weeks, or tested), *Needs a check* (could be a sensor or siting issue rather than the shed).
 - **Day numbers:** day 1 = 7 Dec 2026. Full numbers: this folder (`positions.csv` has every node's daily figures for figures and tables).
 - **Caveat that applies to everything below:** vent nodes 1–2 have no side-by-side calibration yet, so differences involving them carry about ±0.5 °C uncertainty. Tier/height of each node is still unknown.
-- **20 Dec is incomplete** (data only to 08:30, the nightly archive refresh didn't run): its night figures are in `positions.csv`, its daytime ones aren't yet.
 - **Vent 2 since 15 Dec 14:40:** its clock has failed (finding 14), so its readings are timed by when they arrived (about 90 s after they were taken) and flagged T.
 
 ## Where in the shed (positions)
