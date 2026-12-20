@@ -3,6 +3,20 @@
 Newest day at the top. Farm time (UTC+2). Day 1 = 7 Dec 2026 (first full day). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## Week 2 round-up (14–20 Dec)
+- **Position ranking** (mean deviation from the shed average; by day 14–19 Dec, at night 14–20 Dec): by day Vent 2 +0.9 > Node 4 +0.3 > Vent 1 +0.1 > Node 5 −1.3 °C; at night Vent 2 +0.7 > Node 5 +0.1 > Node 4 0.0 > Vent 1 −0.7 °C. That is the same order as 9–13 Dec, so the "map" of the shed is stable from week to week.
+- **Strongest findings:** (1) Vent 2 in the centre is the hot spot: hottest by day on 11 of 11 days, and all four inside THI emergencies peaked there. (2) Vent 1 by the open side is the coldest spot on 10 of 10 nights and also ~0.8 °C cooler by day, with about 10× the airflow of the centre (0.2 against 0.02 m/s; findings 2, 3, 13). (3) Node 5's daytime cool spot follows the sun and has passed two predictions (finding 4).
+- **Trends vs week 1:** cooler on average (shed mean 22.4 against 23.2 °C) because of the wet 14–16 Dec, then five days of warming (19.5 → 25.0 °C, 15–19 Dec) and warmer nights (Vent 1's low 16.0 → 18.8 °C, 17–20 Dec). The cold end shifted to the wall: Vent 1 averaged 4.4 h a day below 18 °C (2.6 h in week 1), Vent 2 only 0.5 h (1.5 h). Hours at 27 °C+ at Vent 2 fell from 7.5 to 4.4 h a day.
+- **Kit:** the gateway fix held (no all-node gaps since 14 Dec), but the vent nodes still restart together in power cuts (findings 15, 17), Vent 2's clock is still lost (finding 14) and Node 5's battery is now falling ~7× faster than the others' (finding 18).
+- **Suggested figure:** a floor plan of House 1 with each node's mean daytime and night-time deviation from the shed average (two small panels from `positions.csv`), showing the warm centre and the cool open side at a glance.
+- **Open questions:** the battery switch in both vent boxes and Vent 2's clock module (urgent); which tier each node is on (finding 4); collecting the SD cards from nodes 3–5.
+
+## 20 Dec (day 14) — warmest night; data stops 08:30
+- Only the night and early morning arrived (to 08:30). It was the warmest night yet: the shed average never fell below 19.8 °C (previous 19.0 °C, 13 Dec) and no node dropped below 18 °C (Vent 1 low 18.8 °C), the first night without cold since 13 Dec. Vent 2 was already at 27 °C by 08:04, its earliest yet (13 Dec: 08:25), and Node 4 reached 28.0 °C at 08:20.
+- **Analysis:** Vent 1 was coldest at night again, 1.4 °C below Vent 2 (10 of 10 nights, finding 2). Over 10 days Vent 2's 08:00–08:30 temperature has tracked the day's shed peak closely (r = 0.93), and today's 27.7 °C points to a peak of about 34.5 °C, which would be a new record, though that is beyond the range seen so far (new finding 19).
+- **For the write-up:** the night-time half of finding 6 is now *Confirmed*: the shed was warmer than the outside node on 13 of 13 recorded nights over two weeks (+0.2 to +1.2 °C; +0.4 °C tonight), which is the birds' body heat in a house with almost no other buffer.
+- ⚠️ This day is incomplete (36 % of readings on every node): the nightly archive refresh was still queued on GitHub after 14 min, so only this morning's archive was available; the nodes themselves were all reporting at 08:30. Re-run `python3 tools/daily_check.py 2026-12-20` once the next archive arrives. Node 5's battery fell another 0.023 V overnight (3.850 → 3.827 V; nodes 3 and 4 0.003–0.006 V), about 19 days to 3.4 V at this rate (finding 18).
+
 ## 19 Dec (day 13) — second-hottest day, fourth THI emergency
 - The shed average ran from 18.0 to 31.6 °C (mean 25.0 °C), second only to 13 Dec on both counts (the facts file's "record" again skips 13 Dec). Vent 2 peaked at 33.4 °C and THI 83.3 (13:24) and spent 2.9 h in the emergency band and 2.2 h at 32 °C+. Vent 1 (81.9) and Node 4 (82.4) also passed THI 81, but Node 5 didn't (79.2).
 - The day was in control on the I-MR check (mean 25.0 °C, limits 18.5–26.7 °C), but it was the third rise in a row (23.1 → 24.0 → 25.0 °C).
