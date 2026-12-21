@@ -3,6 +3,12 @@
 Newest day at the top. Farm time (UTC+2). Day 1 = 7 Dec 2026 (first full day). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## 21 Dec (day 15) — second-hottest day, warmest night yet
+- The shed average ran from 20.2 °C, the warmest night yet (19.8 °C on 20 Dec), to 33.7 °C, just under the 20 Dec record. Vent 2 again reached 35.9 °C (0.7 h at 35 °C+) and equalled the record THI of 86.3 (12:41). It passed 27 °C at 07:51, the earliest yet, and its 08:00 reading pointed to a 34.5 °C peak, within the ±1.1 °C scatter (finding 19, second pass).
+- **Analysis:** The THI emergency (above 81) lasted 5.7 h at Vent 2 and 5.3 h at Node 4 in the centre aisle, 2.0 h at Vent 1 by the wall and 0.7 h at Node 5, against 3.3 h outside, an eightfold range inside one shed (finding 1). The wall was 1.24 °C cooler than Vent 2 by day, the widest gap yet (previously 0.55–1.0 °C), on the day with the most air moving there (0.26 against 0.03 m/s; findings 3 and 13).
+- **For the write-up:** 20 Dec was the first out-of-control day on an I-chart of daily shed means (26.9 °C against a UCL of 26.3 °C from the days before), and 21 Dec sits right on the recalculated limit (26.8 °C), after six rising days in a row on 15–20 Dec. The special cause is the heat wave, not the shed, which argues for charting the shed *minus outside* instead (new finding 20; that daytime gap also missed its prediction today, +0.1 against −0.6 °C, finding 6).
+- ⚠️ Node 5's battery fell 0.027 V last night (3.827 → 3.800 V at 02:00–04:00), its fastest drop yet. At the last four nights' rate it reaches 3.4 V around 7 Jan (finding 18).
+
 ## Week 2 round-up (14–20 Dec)
 - **Position ranking** (mean deviation from the shed average; by day 14–19 Dec, at night 14–20 Dec): by day Vent 2 +0.9 > Node 4 +0.3 > Vent 1 +0.1 > Node 5 −1.3 °C; at night Vent 2 +0.7 > Node 5 +0.1 > Node 4 0.0 > Vent 1 −0.7 °C. That is the same order as 9–13 Dec, so the "map" of the shed is stable from week to week.
 - **Strongest findings:** (1) Vent 2 in the centre is the hot spot: hottest by day on 11 of 11 days, and all four inside THI emergencies peaked there. (2) Vent 1 by the open side is the coldest spot on 10 of 10 nights and also ~0.8 °C cooler by day, with about 10× the airflow of the centre (0.2 against 0.02 m/s; findings 2, 3, 13). (3) Node 5's daytime cool spot follows the sun and has passed two predictions (finding 4).
