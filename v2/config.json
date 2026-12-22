@@ -14,7 +14,7 @@
    "endDate": null,
    "chicksDay1": "2026-12-24",
    "chicksNote": "Day-old chicks due 24 Dec (Thursday). Change chicksDay1 if they arrive on another date.",
-   "breed": "ISA Brown (to confirm)",
+   "breed": "ISA Brown",
    "house": {
     "name": "Brooder shed",
     "note": "rows, tiers and sensor positions still to come: the order here means nothing",

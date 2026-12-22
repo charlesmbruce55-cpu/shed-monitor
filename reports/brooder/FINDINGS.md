@@ -19,6 +19,6 @@ A running list of patterns from the brooder shed, kept up to date by the nightly
 
 ## Open questions to ask Dad
 - Where does each sensor hang, and on which tier?
-- Rows, tiers, cages, chicks per cage. What time did the chicks arrive, and are they ISA Brown?
+- Rows, tiers, cages, chicks per cage. What time did the chicks arrive?
 - What do the heaters burn, how are they controlled, and how does fresh air get in?
 - Vent 2: when is the socket fitted? Please check the battery switch in both vent boxes and reseat Vent 2's clock module while there.
