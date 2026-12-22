@@ -195,3 +195,13 @@ body.noscroll { overflow: hidden; }
 .agebar > b { font-size: 16px; } .agebar span { font-size: 14px; color: var(--muted); } .agebar span b { color: var(--ink); }
 table.steps td, table.steps th { text-align: center; } table.steps td.hl { background: #dff1e6; font-weight: 700; }
 @media (max-width: 600px) { .sites { width: 100%; } .sites a { flex: 1; align-items: center; padding: 6px 8px; } }
+
+/* brooder shed: big average temperature on the Now page */
+.avgnow { background: #fff; border: 1px solid #e3dfd5; border-left: 10px solid var(--lv, #8a8577); border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+.avgnow .a-label { font-size: 15px; font-weight: 600; }
+.avgnow .a-big { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 2px 0 4px; }
+.avgnow .a-big b { font-size: clamp(64px, 14vw, 104px); line-height: 1; font-weight: 750; font-variant-numeric: tabular-nums; }
+.avgnow .a-big > span:not(.pill) { font-size: 32px; font-weight: 600; }
+.avgnow .a-big .pill { font-size: 18px; padding: 5px 14px; }
+.avgnow .a-line { font-size: 17px; }
+.avgnow .a-sub { font-size: 14px; color: #5f5a4e; margin-top: 4px; }

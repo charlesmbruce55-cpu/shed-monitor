@@ -23,6 +23,22 @@ function heading(root, ctx) {
   return tg;
 }
 
+// The big number: plain average of the latest reading at every node inside the shed (same figures as the tiles below).
+// The outside node and any node that has gone quiet are left out; the coldest and hottest are shown because an average can hide a cold spot.
+const isOld = (n, r, t) => t - (r.recv || r.t) > (3 * (+n.interval_min || 10) + 10) * 60000;
+function averageNow(ctx, nodes, latest, t) {
+  const tg = K.targetAt(cfgOf(ctx), t), inside = nodes.filter((n) => inShed(n) && latest.has(n.node)).map((n) => ({ n, r: latest.get(n.node) }));
+  const use = inside.filter(({ n, r }) => !isOld(n, r, t) && r.temp !== null && isFinite(r.temp)).sort((a, b) => a.r.temp - b.r.temp);
+  if (!use.length) return '<div class="avgnow"><div class="a-label">Average temperature in the shed now</div><div class="a-big"><b>—</b></div><div class="a-sub">No recent readings from inside the shed. Check the shed by hand.</div></div>';
+  const avg = +(use.reduce((s, x) => s + x.r.temp, 0) / use.length).toFixed(1), lv = K.levelOf(avg, tg), off = K.offBy(avg, tg);
+  const name = (x) => esc(nodeName(ctx, x.n.node)), lo = use[0], hi = use[use.length - 1], quiet = inside.length - use.length;
+  const newest = Math.max(...use.map((x) => x.r.recv || x.r.t));
+  const line = tg ? `Target ${tg.lo}–${tg.hi} °C${tg.before ? ' before the chicks arrive' : ''}${off ? ` · <b>${Math.abs(off).toFixed(1)} °C ${off < 0 ? 'below' : 'above'} target</b>` : ''}` : '';
+  return `<div class="avgnow" style="--lv:${lv ? K.LEVELS[lv].color : '#8a8577'}"><div class="a-label">Average temperature in the shed now</div>
+    <div class="a-big"><b>${avg.toFixed(1)}</b><span>°C</span>${pill(lv)}</div>${line ? `<div class="a-line">${line}</div>` : ''}
+    <div class="a-sub">${use.length > 1 ? `Coldest: ${name(lo)} ${fmt(lo.r.temp)} °C · Hottest: ${name(hi)} ${fmt(hi.r.temp)} °C · ` : ''}${use.length} sensor${use.length > 1 ? 's' : ''} inside · updated ${fmtAge(newest, t)}${quiet ? ` · ${quiet} not reporting, left out` : ''}</div></div>`;
+}
+
 // ---------------------------------------------------------------- NOW
 let mapMetric = 'temp';
 export const now = { render(root, ctx) {
@@ -36,6 +52,7 @@ export const now = { render(root, ctx) {
   const ord = { bad: 0, warn: 1, info: 2 }; alerts.sort((a, b) => ord[a.level] - ord[b.level] || a.node - b.node);
   const bad = alerts.filter((a) => a.level === 'bad').length, warn = alerts.filter((a) => a.level === 'warn').length;
   const waiting = nodes.filter((n) => n.waiting && !latest.has(n.node)), expected = nodes.length - waiting.length;
+  root.insertAdjacentHTML('beforeend', averageNow(ctx, nodes, latest, t));
   root.insertAdjacentHTML('beforeend', `<div class="banner ${bad ? 'bad' : warn ? 'warn' : 'ok'}"><div><b>${bad || warn ? `${bad + warn} thing${bad + warn > 1 ? 's' : ''} need${bad + warn > 1 ? '' : 's'} attention` : 'All good'}</b><span>${latest.size} of ${expected} nodes reporting${waiting.length ? ' · ' + waiting.map((n) => esc(n.name)).join(', ') + ' waiting for power' : ''}</span></div></div>`);
   const tg = heading(root, ctx);
 
@@ -43,7 +60,7 @@ export const now = { render(root, ctx) {
   nodes.forEach((n) => {
     const r = latest.get(n.node), color = nodeColor(ctx, n.node), name = esc(nodeName(ctx, n.node));
     if (!r) { tiles.insertAdjacentHTML('beforeend', `<div class="tile" style="--c:${color}"><div class="t-head"><span class="t-name">${name}</span><span class="t-age stale">not on yet</span></div><div class="pos">${esc(n.position || '')}</div></div>`); return; }
-    const old = t - (r.recv || r.t) > (3 * (+n.interval_min || 10) + 10) * 60000, out = outside.has(n.node);
+    const old = isOld(n, r, t), out = outside.has(n.node);
     const rows = [['Humidity', fmt(r.rh, 0) + ' %']];
     if (n.type === 'vent') rows.push(['CO₂', r.co2 === null ? '—' : Math.round(r.co2).toLocaleString() + ' ppm'], ['Airflow', r.wind === null ? '—' : fmt(r.wind, 2) + ' m/s'], ['Power', (r.flags || '').indexOf('P') >= 0 ? '<b style="color:var(--danger)">battery (cut)</b>' : 'mains']);
     else rows.push(['Battery', fmt(r.batt, 2) + ' V']);
