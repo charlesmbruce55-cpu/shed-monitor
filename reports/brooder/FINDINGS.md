@@ -4,7 +4,8 @@ A running list of patterns from the brooder shed, kept up to date by the nightly
 
 - **Status key:** *Emerging* (1–4 days), *Consistent* (5+ days, same direction), *Confirmed* (2+ weeks, or tested), *Needs a check* (could be a sensor or siting issue rather than the shed).
 - **The shed:** closed walls, heaters inside, chicks in tiered cages. Day 1 = 24 Dec 2026 (chicks due as day-olds). The target temperature steps down with age (table in `v2/js/chick.js`), so results are judged as °C from target.
-- **Still unknown:** sensor positions and tiers, cage layout, heater type, and which node is outside (set to node 3 for now).
+- **Outside node:** node 3 (confirmed 22 Dec; the first evening's readings had already pointed to it).
+- **Still unknown:** sensor positions and tiers, cage layout and heater type.
 - **Uncertainty:** vent nodes have no side-by-side calibration (±0.5 °C). The signal is far weaker than in House 1, so check readings received before trusting a day.
 
 ## Questions this shed can answer
@@ -17,7 +18,7 @@ A running list of patterns from the brooder shed, kept up to date by the nightly
 *None yet.*
 
 ## Open questions to ask Dad
-- Which node is outside, 3 or 4? Where does each sensor hang, and on which tier?
+- Where does each sensor hang, and on which tier?
 - Rows, tiers, cages, chicks per cage. What time did the chicks arrive, and are they ISA Brown?
 - What do the heaters burn, how are they controlled, and how does fresh air get in?
 - Vent 2: when is the socket fitted? Please check the battery switch in both vent boxes and reseat Vent 2's clock module while there.

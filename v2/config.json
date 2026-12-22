@@ -47,7 +47,7 @@
      "name": "Node 3 (outside)",
      "type": "outside",
      "interval_min": 10,
-     "position": "Outside the shed (to confirm: node 3 or 4?)",
+     "position": "Outside the shed",
      "x": null,
      "y": null,
      "tier": ""
