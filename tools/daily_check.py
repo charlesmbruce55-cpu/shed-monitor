@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Daily check of the shed data for one farm day (Africa/Harare, UTC+2).
 
-Reads the nightly archive in data/ and writes:
-  reports/daily/YYYY-MM-DD.json   every number and flag (for later analysis / the write-up)
-  reports/daily/YYYY-MM-DD.facts.md   a short human-readable list of the facts and flags
+Reads the nightly archive in data/ and writes, in the shed's own folder
+(reports/brooder/ for the chicks, reports/daily/ for House 1, which finished on 22 Dec 2026):
+  YYYY-MM-DD.json       every number and flag (for later analysis / the write-up)
+  YYYY-MM-DD.facts.md   a short human-readable list of the facts and flags
+  positions.csv         every node's daily figures
 
-Usage: python3 tools/daily_check.py [YYYY-MM-DD]   (default: yesterday, farm time)
+Usage: python3 tools/daily_check.py [YYYY-MM-DD] [--site brooder|layer]   (default: yesterday, the live shed)
+Sheds, dates and node lists come from v2/config.json; the chicks' target by age from v2/js/chick.js.
 
 Flags have a level:
   problem  - kit or data needs attention (node silent, sensor fault, battery low ...)
@@ -13,14 +16,17 @@ Flags have a level:
   info     - worth knowing, not unusual
 The write-up step decides what is "juicy"; this script only measures.
 """
-import json, os, sys, glob
+import json, os, re, sys, glob
 from datetime import datetime, timedelta, timezone
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sites import load_site, default_site, clip
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'data')
-OUT = os.path.join(ROOT, 'reports', 'daily')
+OUTS = {'layer': os.path.join(ROOT, 'reports', 'daily')}          # any other shed: reports/<id>
 TZ = 'Africa/Harare'
 
 # ISA Brown thresholds (v2/js/core.js LIMITS; research/literature/isa-brown-thresholds.md)
@@ -59,12 +65,15 @@ def load_raw():
     return R
 
 
-def start_time():
-    try:
-        cfg = json.load(open(os.path.join(ROOT, 'v2', 'config.json')))
-        return pd.Timestamp(cfg.get('startDate', '2026-12-06 17:00'), tz=TZ)
-    except Exception:
-        return pd.Timestamp('2026-12-06 17:00', tz=TZ)
+def chick_steps():
+    """[(from_day, to_day, low, high)] from the dashboard's own table, so there is only one copy of it."""
+    js = open(os.path.join(ROOT, 'v2', 'js', 'chick.js')).read()
+    return [tuple(float(v) for v in m) for m in re.findall(r"\{ from: (\d+), to: (\d+), lo: (\d+), hi: (\d+) \}", js)]
+
+
+def chick_target(day_no):
+    st = chick_steps()
+    return next(((lo, hi) for a, b, lo, hi in st if a <= day_no <= b), st[0][2:])   # before arrival: the day-1 target
 
 
 def shed_series(frame, inside):
@@ -83,12 +92,16 @@ def r1(x, n=1):
 
 
 def main():
-    day = sys.argv[1] if len(sys.argv) > 1 else (pd.Timestamp.now(tz=TZ) - pd.Timedelta(days=1)).strftime('%Y-%m-%d')
+    args = [a for a in sys.argv[1:]]
+    site_id = args.pop(args.index('--site') + 1) if '--site' in args else default_site()
+    args = [a for a in args if a != '--site']
+    site = load_site(site_id); chick = site['profile'] == 'chick'
+    OUT = OUTS.get(site_id, os.path.join(ROOT, 'reports', site_id))
+    day = args[0] if args else (pd.Timestamp.now(tz=TZ) - pd.Timedelta(days=1)).strftime('%Y-%m-%d')
     d0 = pd.Timestamp(day, tz=TZ); d1 = d0 + pd.Timedelta(days=1)
-    start = start_time()
-    R = load_raw()
-    R = R[R['farm'] >= start]
-    nodes = pd.read_csv(os.path.join(DATA, 'nodes.csv'))
+    start = site['start']
+    R = clip(load_raw(), site)
+    nodes = site['nodes_df']
     ntype = dict(zip(nodes.node, nodes.type)); nname = dict(zip(nodes.node, nodes.name))
     nint = dict(zip(nodes.node, nodes.interval_min))
     D = R[(R.farm >= d0) & (R.farm < d1)]
@@ -101,11 +114,19 @@ def main():
     rep = {'farm_date': day, 'generated_utc': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
            'data_until_farm': None if pd.isna(last_reading) else last_reading.strftime('%Y-%m-%d %H:%M'),
            'day_number': int((d0 - start.normalize()).days), 'nodes': {}, 'shed': {}, 'outside': {}, 'events': [], 'flags': flags}
-    if pd.isna(last_reading) or last_reading < d1 - pd.Timedelta(hours=1):
+    if pd.isna(last_reading) or last_reading < min(d1, site['end'] or d1) - pd.Timedelta(hours=1):
         flag('problem', f"Data only reaches {rep['data_until_farm']} farm time, so this day is incomplete (farm internet, gateway or the archive)", 'data')
 
     # ---------- per node: data health + conditions ----------
     present = set(D.node.unique())
+    last_day = site['end'] is not None and d0 <= site['end'] < d1
+    if last_day: flag('info', f"The sensors left this shed at {site['end']:%H:%M}, so this is a part day", 'moved')
+    day_no = lo_t = hi_t = None
+    if chick:
+        if site.get('chicksDay1'):
+            day_no = int((d0 - pd.Timestamp(site['chicksDay1'], tz=TZ)).days) + 1
+            lo_t, hi_t = chick_target(day_no)
+            rep['chicks'] = {'day': day_no, 'target_c': [lo_t, hi_t], 'in_shed': day_no >= 1}
     for n in sorted(nodes.node):
         g = D[D.node == n].sort_values('farm')
         nm = nname.get(n, f'Node {n}'); typ = ntype.get(n, 'basic'); iv = int(nint.get(n, 10))
@@ -118,7 +139,9 @@ def main():
         exp = 24 * 60 / iv
         if g.farm.min() > d0 + pd.Timedelta(minutes=iv * 2) and not (R[(R.node == n) & (R.farm < d0)]).shape[0]:
             exp = (d1 - g.farm.min()).total_seconds() / 60 / iv          # node started today
+            if last_day: exp = (site['end'] - g.farm.min()).total_seconds() / 60 / iv
             flag('info', f"{nm}: first readings today at {g.farm.min():%H:%M}", 'new_node')
+        elif last_day: exp = (site['end'] - d0).total_seconds() / 60 / iv
         o['readings'] = int(len(g)); o['completeness_pct'] = r1(100 * len(g) / exp)
         gaps = g.farm.diff().dt.total_seconds() / 60
         big = g[gaps > iv * 2.5]
@@ -134,7 +157,8 @@ def main():
         o['flags'] = fc
         if fc.get('B'): flag('problem', f"{nm}: temperature/humidity sensor missing on {fc['B']} readings (B flag)", 'sensor')
         if fc.get('L'): flag('problem', f"{nm}: light sensor missing on {fc['L']} readings", 'sensor')
-        if fc.get('C'): flag('problem', f"{nm}: CO2 sensor problem on {fc['C']} readings", 'sensor')
+        if fc.get('C'): flag('info', f"{nm}: clock problem on {fc['C']} readings (timed by arrival instead)", 'clock')
+        if fc.get('S') and fc['S'] >= 3: flag('problem', f"{nm}: CO2 sensor not answering on {fc['S']} readings", 'sensor')
         if fc.get('W'): flag('info' if fc['W'] < 5 else 'problem', f"{nm}: airflow sensor flag (W) on {fc['W']} readings", 'sensor')
         if fc.get('P'):
             pm = hours(g['flags'].astype(str).str.contains('P'), iv)
@@ -172,7 +196,10 @@ def main():
         rs = g['rssi_dbm'].dropna()
         if len(rs):
             o['rssi_median'] = int(rs.median()); o['rssi_min'] = int(rs.min())
-            if rs.median() < RSSI_WEAK + 10: flag('problem', f"{nm}: weak radio signal (median {int(rs.median())} dBm)", 'signal')
+            sn = g['snr_db'].dropna(); o['snr_median'] = r1(sn.median()); o['snr_min'] = r1(sn.min())
+            if chick:   # far from the gateway, so a weak signal is normal here: what matters is whether readings get through
+                if rs.median() < RSSI_WEAK: flag('info', f"{nm}: signal very weak (median {int(rs.median())} dBm, {o['completeness_pct']}% of readings received)", 'signal')
+            elif rs.median() < RSSI_WEAK + 10: flag('problem', f"{nm}: weak radio signal (median {int(rs.median())} dBm)", 'signal')
         # conditions
         tt = g['temp_c'].dropna()
         if len(tt):
@@ -181,7 +208,14 @@ def main():
             o['temp_mean'] = r1(tt.mean(), 2)
             o['h_below_18'] = hours(tt < T_COLD, iv); o['h_18_24'] = hours((tt >= T_COLD) & (tt <= T_COMFORT_HI), iv)
             o['h_27_plus'] = hours(tt >= T_STRESS, iv); o['h_32_plus'] = hours(tt >= T_DANGER, iv); o['h_35_plus'] = hours(tt >= T_EMERG, iv)
+            if chick and lo_t is not None and typ != 'outside':
+                o['target'] = {'h_on': hours((tt >= lo_t) & (tt <= hi_t), iv), 'h_bit_cold': hours((tt < lo_t) & (tt >= lo_t - 2), iv), 'h_too_cold': hours(tt < lo_t - 2, iv),
+                               'h_bit_warm': hours((tt > hi_t) & (tt <= hi_t + 2), iv), 'h_too_hot': hours(tt > hi_t + 2, iv), 'mean_from_target': r1(tt.mean() - (lo_t + hi_t) / 2, 2)}
+                if day_no >= 1:
+                    if o['target']['h_too_cold'] >= 0.5: flag('notable', f"{nm}: {o['target']['h_too_cold']} h more than 2 °C below the chicks' target ({lo_t:.0f}-{hi_t:.0f} °C)", 'cold')
+                    if o['target']['h_too_hot'] >= 0.5: flag('notable', f"{nm}: {o['target']['h_too_hot']} h more than 2 °C above the chicks' target ({lo_t:.0f}-{hi_t:.0f} °C)", 'heat')
         rh = g['rh_pct'].dropna()
+        if len(rh) and chick: o['rh_mean'] = r1(rh.mean()); o['h_rh_under_40'] = hours(rh < 40, iv)
         if len(rh):
             o['rh_min'] = r1(rh.min()); o['rh_max'] = r1(rh.max()); o['h_rh_over_70'] = hours(rh > 70, iv)
             if (rh >= 99).sum() * iv >= 60: flag('notable', f"{nm}: humidity at 99-100% for {hours(rh >= 99, iv)} h (condensation on the sensor?)", 'rh')
@@ -219,14 +253,15 @@ def main():
         S['hottest_node_max'] = max((rep['nodes'][str(n)].get('temp_max', -99), rep['nodes'][str(n)]['name']) for n in inside)
         S['coldest_node_min'] = min((rep['nodes'][str(n)].get('temp_min', 99), rep['nodes'][str(n)]['name']) for n in inside)
         S['worst_thi'] = max((rep['nodes'][str(n)].get('thi_max', 0), rep['nodes'][str(n)]['name'], rep['nodes'][str(n)].get('thi_max_at')) for n in inside)
-        if S['worst_thi'][0] > 81: flag('notable', f"Heat-stress emergency: THI {S['worst_thi'][0]} at {S['worst_thi'][1]} ({S['worst_thi'][2]})", 'heat')
+        if chick: pass   # the THI bands and 18-24 °C limits below are for adult hens
+        elif S['worst_thi'][0] > 81: flag('notable', f"Heat-stress emergency: THI {S['worst_thi'][0]} at {S['worst_thi'][1]} ({S['worst_thi'][2]})", 'heat')
         hot = max(rep['nodes'][str(n)].get('h_27_plus', 0) for n in inside)
-        if hot >= 1: flag('info', f"Up to {hot} h at 27 °C or above (ISA heat stress) at the worst node", 'heat')
+        if hot >= 1 and not chick: flag('info', f"Up to {hot} h at 27 °C or above (ISA heat stress) at the worst node", 'heat')
         dang = max(rep['nodes'][str(n)].get('h_32_plus', 0) for n in inside)
-        if dang > 0: flag('notable', f"Up to {dang} h at 32 °C or above (danger) at the worst node", 'heat')
+        if dang > 0 and not chick: flag('notable', f"Up to {dang} h at 32 °C or above (danger) at the worst node", 'heat')
         cold = max(rep['nodes'][str(n)].get('h_below_18', 0) for n in inside)
-        if cold >= 1: flag('info', f"Up to {cold} h below 18 °C (ISA too cold) before dawn", 'cold')
-        if S['coldest_node_min'][0] < 15: flag('notable', f"Cold night: {S['coldest_node_min'][1]} fell to {S['coldest_node_min'][0]} °C", 'cold')
+        if cold >= 1 and not chick: flag('info', f"Up to {cold} h below 18 °C (ISA too cold) before dawn", 'cold')
+        if S['coldest_node_min'][0] < 15 and not chick: flag('notable', f"Cold night: {S['coldest_node_min'][1]} fell to {S['coldest_node_min'][0]} °C", 'cold')
         # sudden change: two or more inside nodes move 2 °C+ the same way within ~20 min (weather front, storm, sprinkler...)
         jumps = []
         for n in inside:
@@ -257,7 +292,7 @@ def main():
         # history: records and control limits on the daily mean (I-MR chart)
         insh = [n for n in nodes.node if ntype.get(n) != 'outside']
         hist = R[(R.farm < d0) & (R.node.isin(insh))]
-        if not hist.empty:
+        if not hist.empty and not chick:     # chicks: the target moves with age, so records and fixed control limits mean nothing
             hs = shed_series(hist, insh)
             fd = hs.index.strftime('%Y-%m-%d')
             cover = pd.Series(1, index=hs.index).groupby(fd).size(); full = cover[cover >= 44].index   # whole days only (>= 22 h)
@@ -341,7 +376,7 @@ def main():
         means = allp.groupby('node')[['day_dev', 'night_dev']].mean().round(2)
         rep['positions']['to_date'] = {'days': int(allp.farm_date.nunique()),
             'hottest_by_day_count': {k: v[0] for k, v in tally.items() if v[0]}, 'coldest_at_night_count': {k: v[1] for k, v in tally.items() if v[1]},
-            'mean_day_dev': {nm_.get(int(n)): float(v) for n, v in means.day_dev.items()}, 'mean_night_dev': {nm_.get(int(n)): float(v) for n, v in means.night_dev.items()}}
+            'mean_day_dev': {nm_.get(int(n)): float(v) for n, v in means.day_dev.items() if pd.notna(v)}, 'mean_night_dev': {nm_.get(int(n)): float(v) for n, v in means.night_dev.items() if pd.notna(v)}}
 
     if outside:
         g = D[D.node == outside[0]]
@@ -374,17 +409,23 @@ def main():
 
     os.makedirs(OUT, exist_ok=True)
     json.dump(rep, open(os.path.join(OUT, f'{day}.json'), 'w'), indent=1, default=str)
-    lines = [f"# Facts for {day} (farm day {rep['day_number']})", f"Data until: {rep['data_until_farm']} farm time", '']
+    title = f"# Facts for {day} (farm day {rep['day_number']})"
+    if chick: title = f"# {site['name']}: facts for {day}" + ('' if day_no is None else f" (chicks' day {day_no}, target {lo_t:.0f}-{hi_t:.0f} °C)" if day_no >= 1 else f" (empty shed, chicks due in {1 - day_no} day{'s' if day_no < 0 else ''}, target on arrival {lo_t:.0f}-{hi_t:.0f} °C)")
+    lines = [title, f"Data until: {rep['data_until_farm']} farm time", '']
     S = rep['shed']
     if S:
         lines.append(f"Shed (nodes {', '.join(map(str, S['nodes']))}, offset-corrected average): {S['temp_min']}–{S['temp_max']} °C, mean {S['temp_mean']} °C. "
-                     f"Hottest node {S['hottest_node_max'][1]} {S['hottest_node_max'][0]} °C; coldest {S['coldest_node_min'][1]} {S['coldest_node_min'][0]} °C; worst THI {S['worst_thi'][0]} ({S['worst_thi'][1]}, {S['worst_thi'][2]}).")
+                     f"Hottest node {S['hottest_node_max'][1]} {S['hottest_node_max'][0]} °C; coldest {S['coldest_node_min'][1]} {S['coldest_node_min'][0]} °C" + ('.' if chick else f"; worst THI {S['worst_thi'][0]} ({S['worst_thi'][1]}, {S['worst_thi'][2]})."))
         if 'shed_minus_outside_night' in S: sg0 = lambda v: 'n/a' if v is None else f'{v:+}'; lines.append(f"Shed minus outside node: night {sg0(S['shed_minus_outside_night'])} °C, day {sg0(S['shed_minus_outside_day'])} °C. Node spread mean {S.get('spread_mean')} °C, max {S.get('spread_max')} at {S.get('spread_max_at')}.")
     m = rep['outside'].get('model')
     if m: lines.append(f"Outside (weather model): {m['temp_min']}–{m['temp_max']} °C, rain {m['rain_mm']} mm, cloud {m['cloud_mean']}%.")
     for n, o in rep['nodes'].items():
         bits = [f"{o['name']}: {o.get('readings')} readings ({o.get('completeness_pct')}%)", f"{o.get('temp_min')}–{o.get('temp_max')} °C",
                 f"<18 °C {o.get('h_below_18')} h, ≥27 °C {o.get('h_27_plus')} h", f"THI max {o.get('thi_max')}"]
+        if chick:
+            bits = bits[:2] + [f"mean {o.get('temp_mean')} °C"]; t_ = o.get('target')
+            if t_: bits.append(f"on target {t_['h_on']} h, a bit cold {t_['h_bit_cold']} h, too cold {t_['h_too_cold']} h, a bit warm {t_['h_bit_warm']} h, too hot {t_['h_too_hot']} h; mean {t_['mean_from_target']:+} °C from target")
+            bits += [f"RH mean {o.get('rh_mean')}% ({o.get('rh_min')}-{o.get('rh_max')})", f"signal median {o.get('rssi_median')} dBm, worst {o.get('rssi_min')}, SNR median {o.get('snr_median')} dB"]
         if o['type'] == 'vent': bits += [f"CO2 mean {o.get('co2_mean')} max {o.get('co2_max')} ppm", f"air {o.get('wind_mean')} m/s (max {o.get('wind_max')})"]
         if o.get('battery_v') is not None: bits.append(f"batt {o['battery_v']} V")
         lines.append('- ' + '; '.join(bits))

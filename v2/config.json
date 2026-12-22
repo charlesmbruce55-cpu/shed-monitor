@@ -1,34 +1,169 @@
 {
-  "apiUrl": "https://script.google.com/macros/s/AKfycbwdZkP3LJS6pheRrIFgq_dM-DwFVTG0SyMD2WJfJU-n2Vu46OiQw8-mGeCp__n2Awo4/exec",
-  "csvUrl": "https://docs.google.com/spreadsheets/d/e/2PACX-1vSk-8bEXYuaizCjzfClcE_4t7kVY6WHKitqyX9Bsbqa6OYI48pBNy2T1e4gaOXccfBdv_WqADrg5s67/pub?gid=2140760025&single=true&output=csv",
-  "startDate": "2026-12-06 17:00",
-  "archiveUrl": "https://github.com/charlesmbruce55-cpu/shed-monitor/tree/main/data",
-  "house": {
+ "apiUrl": "https://script.google.com/macros/s/AKfycbwdZkP3LJS6pheRrIFgq_dM-DwFVTG0SyMD2WJfJU-n2Vu46OiQw8-mGeCp__n2Awo4/exec",
+ "csvUrl": "https://docs.google.com/spreadsheets/d/e/2PACX-1vSk-8bEXYuaizCjzfClcE_4t7kVY6WHKitqyX9Bsbqa6OYI48pBNy2T1e4gaOXccfBdv_WqADrg5s67/pub?gid=2140760025&single=true&output=csv",
+ "archiveUrl": "https://github.com/charlesmbruce55-cpu/shed-monitor/tree/main/data",
+ "defaultSite": "brooder",
+ "sites": [
+  {
+   "id": "brooder",
+   "name": "Brooder shed",
+   "status": "live",
+   "where": "Brooder shed (chicks) · closed walls, heated · Zimbabwe · 5 nodes",
+   "profile": "chick",
+   "startDate": "2026-12-22 17:15",
+   "endDate": null,
+   "chicksDay1": "2026-12-23",
+   "chicksNote": "Day-old chicks due 23 Dec. Change chicksDay1 if they arrive on another date.",
+   "breed": "ISA Brown (to confirm)",
+   "house": {
+    "name": "Brooder shed",
+    "note": "rows, tiers and sensor positions still to come: the order here means nothing",
+    "rows": []
+   },
+   "nodes": [
+    {
+     "node": 1,
+     "name": "Vent 1",
+     "type": "vent",
+     "interval_min": 5,
+     "position": "Position to come",
+     "x": null,
+     "y": null,
+     "tier": ""
+    },
+    {
+     "node": 2,
+     "name": "Vent 2",
+     "type": "vent",
+     "interval_min": 5,
+     "position": "Waiting for a socket (electrician)",
+     "x": null,
+     "y": null,
+     "tier": "",
+     "waiting": true
+    },
+    {
+     "node": 3,
+     "name": "Node 3 (outside)",
+     "type": "outside",
+     "interval_min": 10,
+     "position": "Outside the shed (to confirm: node 3 or 4?)",
+     "x": null,
+     "y": null,
+     "tier": ""
+    },
+    {
+     "node": 4,
+     "name": "Node 4",
+     "type": "basic",
+     "interval_min": 10,
+     "position": "Position to come",
+     "x": null,
+     "y": null,
+     "tier": ""
+    },
+    {
+     "node": 5,
+     "name": "Node 5",
+     "type": "basic",
+     "interval_min": 10,
+     "position": "Position to come",
+     "x": null,
+     "y": null,
+     "tier": ""
+    }
+   ],
+   "building": "Closed walls, heaters inside (heater type to confirm)"
+  },
+  {
+   "id": "layer",
+   "name": "Layer shed",
+   "status": "finished 22 Dec",
+   "where": "Layer shed (House 1) · Zimbabwe · trial finished 22 Dec 2026",
+   "profile": "layer",
+   "startDate": "2026-12-06 17:00",
+   "endDate": "2026-12-22 12:30",
+   "frozen": "frozen/house1/data.json",
+   "house": {
     "name": "House 1 · 19,600 ISA Brown",
     "note": "4 rows of cages · each side of a row is one section (S1–S8) · not to scale",
     "rows": [
-      [
-        0.09,
-        0.24
-      ],
-      [
-        0.33,
-        0.45
-      ],
-      [
-        0.54,
-        0.66
-      ],
-      [
-        0.74,
-        0.88
-      ]
+     [
+      0.09,
+      0.24
+     ],
+     [
+      0.33,
+      0.45
+     ],
+     [
+      0.54,
+      0.66
+     ],
+     [
+      0.74,
+      0.88
+     ]
     ],
     "rowsAlong": [
-      0.06,
-      0.94
+     0.06,
+     0.94
     ],
     "airflow": "airflow",
     "sections": true
+   },
+   "nodes": [
+    {
+     "node": 1,
+     "name": "Vent 1",
+     "type": "vent",
+     "interval_min": 5,
+     "position": "Side aisle by the far wall (next to row 4), about halfway along",
+     "x": 0.54,
+     "y": 0.94,
+     "tier": ""
+    },
+    {
+     "node": 2,
+     "name": "Vent 2",
+     "type": "vent",
+     "interval_min": 5,
+     "position": "Centre aisle (rows 2–3), about halfway along",
+     "x": 0.55,
+     "y": 0.495,
+     "tier": ""
+    },
+    {
+     "node": 3,
+     "name": "Node 3 (outside)",
+     "type": "outside",
+     "interval_min": 10,
+     "position": "Outside the shed, by the corner at the downwind end (for now)",
+     "x": null,
+     "y": null,
+     "tier": ""
+    },
+    {
+     "node": 4,
+     "name": "Node 4",
+     "type": "basic",
+     "interval_min": 10,
+     "position": "Centre aisle (rows 2–3), near the downwind end",
+     "x": 0.9,
+     "y": 0.495,
+     "tier": ""
+    },
+    {
+     "node": 5,
+     "name": "Node 5",
+     "type": "basic",
+     "interval_min": 10,
+     "position": "Centre aisle (rows 2–3), about two-thirds along",
+     "x": 0.71,
+     "y": 0.495,
+     "tier": ""
+    }
+   ]
   }
+ ]
 }

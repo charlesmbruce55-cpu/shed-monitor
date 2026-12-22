@@ -1,14 +1,14 @@
 // Shared bits for the pages: cards, series building, CSV download.
 import * as C from '../core.js';
 import { NODE_COLORS, cardToPng, esc } from '../charts.js';
+import { farmTextMs } from '../data.js';
 
 export const WINDOWS = { '24h': 1, '7d': 7, '30d': 30, all: null };
 
-// "startDate" (Data page) hides everything before the farm installation, e.g. UK bench tests
+// "startDate" of the shed in config.json: when the sensors were installed there
 // accepts "YYYY-MM-DD" or "YYYY-MM-DD HH:MM" (farm time)
 export function startMs(ctx) {
-  const m = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{1,2}):(\d{2}))?$/.exec(String(ctx.store.cfg.startDate || '').trim());
-  return m ? C.farmDayStartMs(m[1]) + ((+m[2] || 0) * 60 + (+m[3] || 0)) * 60000 : 0;
+  return farmTextMs(ctx.store.cfg.startDate) || 0;
 }
 // day-by-day charts start on the first WHOLE farm day after the start time (no part days)
 export function startDayMs(ctx) {

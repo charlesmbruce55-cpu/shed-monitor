@@ -121,6 +121,8 @@ export function lineChart(el, opts) {
       paths: s.bars ? uPlot.paths.bars({ size: [0.7, 40] }) : undefined,
       value: (u, v) => (v === null || v === undefined ? '—' : (+v).toFixed(s.decimals !== undefined ? s.decimals : dec) + ((s.unit || opts.unit) ? ' ' + (s.unit || opts.unit) : ''))
     }))),
+    // opts.between = [index of the upper series, index of the lower one, fill]: shade between two lines
+    bands: opts.between ? [{ series: [opts.between[0] + 1, opts.between[1] + 1], fill: opts.between[2] }] : [],
     hooks: { drawClear: [bandHook] }
   }, data, el);
   live.add(u);

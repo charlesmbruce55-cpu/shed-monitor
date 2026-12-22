@@ -1,7 +1,13 @@
 # Shed Monitor
 
-Dashboard for a low-cost LoRa environmental monitoring network in a layer shed (Zimbabwe):
+Dashboard for a low-cost LoRa environmental monitoring network in poultry sheds (Zimbabwe):
 5 nodes → gateway → Google Sheet → this site (GitHub Pages).
+
+**Two sheds, one site.** The switch at the top of the page flips between:
+- **Brooder shed** (`#brooder/now`): chicks, live since 22 Dec 2026. Limits follow the chicks' age (`v2/js/chick.js`).
+- **Layer shed** (`#layer/now`): House 1, 6 Dec 17:00 to 22 Dec 2026 12:30. A fixed copy in `v2/frozen/house1/`, made by `node tools/freeze_site.mjs layer`.
+
+Dates, sensor positions, layout and the chicks' first day (`chicksDay1`) are all in `v2/config.json` under `sites`. The nightly reports are in `reports/brooder/` and `reports/daily/` (House 1).
 
 | Path | What |
 |---|---|
@@ -24,5 +30,7 @@ node tools/test_gs.mjs           # real Code.gs doPost + Dashboard.gs against a 
 node tools/test_weather.mjs      # weather tab, hourly update, weather view, and the shed-vs-outside model
 node tools/mock_api.mjs 8765     # serve the site + mock JSON link, then open http://localhost:8765/v2/
 python3 tools/shots.py api both  # screenshots of every page (desktop + phone)
+node tools/replay_api.mjs 8771   # serve the site with the real archive (add a later date to get made-up chick weeks)
+python3 tools/shots_sites.py 8771 real   # screenshots of every page of both sheds
 ```
 `test/Code.gs.test.js` is a copy of the Sheet's Code.gs with a dummy SECRET (not committed).

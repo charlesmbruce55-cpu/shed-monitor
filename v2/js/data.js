@@ -17,7 +17,22 @@ export async function loadConfig() {
   let local = {};
   try { local = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch (e) { local = {}; }
   Object.keys(local).forEach((k) => { if (local[k] === '' || local[k] === null) delete local[k]; });   // blank = use the site's setting
-  return Object.assign({ apiUrl: '', csvUrl: '', startDate: '' }, base, local);
+  // only the data links can be changed in the browser; each shed's dates, layout and limits always come from config.json
+  const links = {}; ['apiUrl', 'csvUrl'].forEach((k) => { if (local[k]) links[k] = local[k]; });
+  return Object.assign({ apiUrl: '', csvUrl: '', sites: [] }, base, links);
+}
+// ---------- sheds ("sites" in config.json): where the sensors were, and when ----------
+export function farmTextMs(txt) {                      // "YYYY-MM-DD" or "YYYY-MM-DD HH:MM" (farm time) -> ms, or null
+  const m = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{1,2}):(\d{2}))?$/.exec(String(txt || '').trim());
+  return m ? C.farmDayStartMs(m[1]) + ((+m[2] || 0) * 60 + (+m[3] || 0)) * 60000 : null;
+}
+export function siteRange(site) {
+  const a = farmTextMs(site.startDate), b = farmTextMs(site.endDate);
+  return { from: a === null ? 0 : a, to: b === null ? Infinity : b + 59999 };
+}
+export function makeStore(cfg, site) {
+  const c = Object.assign({}, cfg, site);
+  return site.frozen ? new FrozenStore(c) : new Store(c);
 }
 export function saveConfig(over) {
   try { localStorage.setItem(LS_KEY, JSON.stringify(over)); } catch (e) { /* private mode */ }
@@ -98,7 +113,9 @@ export class Store {
   constructor(cfg) {
     this.cfg = cfg;
     this.mode = cfg.apiUrl ? 'api' : (cfg.csvUrl ? 'csv' : 'none');
-    this.nodes = C.DEFAULT_NODES.slice();
+    this.nodes = (cfg.nodes || C.DEFAULT_NODES).slice();   // the shed's own list; the Sheet's nodes tab is not used
+    this.range = siteRange(cfg);
+    this.frozen = false;
     this.raw = [];                 // recent readings (API: ~48 h; CSV: everything)
     this.rawKeys = new Set();
     this.hourly = new Map();       // key -> bucket (server summaries)
@@ -110,7 +127,7 @@ export class Store {
     this.weatherFrom = null; this.lastWeather = ''; this.weatherError = '';
     this.lastBuild = '';
     this.lastOk = 0; this.lastError = '';
-    this.t = { status: 0, hourly: 0, daily: 0, nodes: 0, csv: 0, weather: 0 };
+    this.t = { status: 0, hourly: 0, daily: 0, events: 0, csv: 0, weather: 0 };
     this.bytes = 0;
   }
 
@@ -129,7 +146,6 @@ export class Store {
   async restore() {
     const c = await kvGet('cache');
     if (!c || c.apiUrl !== this.cfg.apiUrl || c.mode !== this.mode || c.v !== 2) return false;
-    this.nodes = c.nodes || this.nodes;
     this.raw = (c.raw || []).map(C.cleanRec); this.rawKeys = new Set(this.raw.map(C.recKey));
     this.hourly = new Map((c.hourly || []).map((b) => [b.node + '|' + C.isoUtc(b.hour), C.cleanBucket(b)]));
     this.hourlyFrom = c.hourlyFrom || null;
@@ -137,6 +153,7 @@ export class Store {
     this.statusRecs = c.statusRecs || []; this.lastBuild = c.lastBuild || '';
     this.lastOk = c.lastOk || 0;
     this.weather = new Map((c.weather || []).map((w) => [w.t, w])); this.weatherFrom = c.weatherFrom || null; this.lastWeather = c.lastWeather || '';
+    this.clip();
     return true;
   }
   async persist() {
@@ -158,12 +175,24 @@ export class Store {
     return added;
   }
 
+  // Keep only what was measured in this shed: the Sheet holds the readings of every shed the sensors have been in.
+  clip() {
+    const { from, to } = this.range, ok = (t) => t !== null && t >= from && t <= to;
+    const day0 = C.farmDate(from);
+    this.raw = this.raw.filter((r) => ok(r.t)); this.rawKeys = new Set(this.raw.map(C.recKey));
+    this.hourly.forEach((b, k) => { if (b.hour < C.hourStart(from) || b.hour > to) this.hourly.delete(k); });
+    if (from) this.daily = this.daily.filter((d) => d.farm_date > day0 || (d.farm_date === day0 && this.frozen));  // the moving day is part one shed, part the other
+    this.events = this.events.filter((e) => ok(e.t));
+    this.statusRecs = this.statusRecs.filter((r) => ok(r.t));
+  }
+
   // Refresh what's due. needFromDate = earliest farm date the current view wants hourly data for.
   async refresh(needFromDate, force) {
     const now = Date.now();
     try {
       if (this.mode === 'api') await this.refreshApi(now, needFromDate, force);
       else if (this.mode === 'csv') await this.refreshCsv(now, force);
+      this.clip();
       this.lastOk = now; this.lastError = '';
       this.persist();
     } catch (e) {
@@ -174,10 +203,6 @@ export class Store {
 
   async refreshApi(now, needFromDate, force) {
     const jobs = [];
-    if (force || now - this.t.nodes > 30 * 60000) jobs.push(this.api({ view: 'nodes' }).then((j) => {
-      this.nodes = j.rows.map((r) => objFromRow(j.columns, r)).map((n) => Object.assign({}, n, { node: +n.node, interval_min: +n.interval_min || 10, x: C.numOrNull(n.x), y: C.numOrNull(n.y) }));
-      this.t.nodes = now;
-    }));
     jobs.push(this.api({ view: 'status' }).then((j) => {
       this.statusRecs = j.rows.map((r) => C.recFromRow(r, true));
       this.lastBuild = j.lastBuild || '';
@@ -205,7 +230,8 @@ export class Store {
       this.daily = j.rows.map((r) => dailyObj(j.columns, r));
       this.t.daily = now;
     }));
-    if (force || now - this.t.nodes > 30 * 60000 || !this.events.length) jobs.push(this.api({ view: 'events' }).then((j) => {
+    if (force || now - this.t.events > 30 * 60000) jobs.push(this.api({ view: 'events' }).then((j) => {
+      this.t.events = now;
       this.events = j.rows.map((r) => { const o = objFromRow(j.columns, r); return { t: C.toMs(o.time_utc, true), node: +o.node || null, kind: o.kind, note: o.note, source: o.source }; });
     }));
     // outside weather: back-fill once, then the last 3 days + forecast every 20 min. A failure here
@@ -254,7 +280,7 @@ export class Store {
   // ----- what the pages use -----
   nodeList() {
     const known = new Map(this.nodes.map((n) => [+n.node, n]));
-    this.statusRecs.forEach((r) => { if (!known.has(r.node) && r.node < 18) known.set(r.node, { node: r.node, name: 'Node ' + r.node, type: r.co2 !== null ? 'vent' : 'basic', interval_min: 10, position: '', x: null, y: null }); });
+    this.statusRecs.forEach((r) => { if (!this.cfg.nodes && !known.has(r.node) && r.node < 18) known.set(r.node, { node: r.node, name: 'Node ' + r.node, type: r.co2 !== null ? 'vent' : 'basic', interval_min: 10, position: '', x: null, y: null }); });
     return Array.from(known.values()).sort((a, b) => a.node - b.node);
   }
   meta(node) { return this.nodeList().find((n) => n.node === +node) || null; }
@@ -270,6 +296,7 @@ export class Store {
     this.latest().forEach((r, node) => {
       const m = this.meta(node);
       if (!m) return;
+      if (m.waiting) return;                              // not switched on yet, and we know why
       if (since && (r.recv || r.t) < since) { out.push({ level: 'info', node: +node, title: 'Not installed yet', fix: 'Waiting for its first reading from the shed.' }); return; }
       C.alertsFor(r, m, now).forEach((a) => out.push(a));
     });
@@ -296,6 +323,13 @@ export class Store {
     const old = this.daily.filter((d) => d.farm_date >= fromDate && (this.mode !== 'api' || d.farm_date < yday));
     if (this.mode !== 'api') return this.dailySince(fromDate);
     const fresh = dailyFromBuckets(this.hourlySince(C.farmDayStartMs(yday)), this.nodeList(), now).filter((d) => d.farm_date >= fromDate);
+    // the day the sensors arrived counts from the moment they were switched on, not from midnight
+    const day0 = C.farmDate(this.range.from);
+    if (this.range.from) fresh.forEach((d) => {
+      if (d.farm_date !== day0) return;
+      const span = Math.min(now, C.farmDayStartMs(day0) + C.DAY_MS) - this.range.from, iv = C.nodeInterval(this.nodeList(), d.node);
+      d.expected = Math.max(1, Math.floor(span / (iv * 60000))); d.completeness_pct = Math.min(100, Math.round(1000 * d.rows / d.expected) / 10);
+    });
     return old.concat(fresh).sort((a, b) => (a.farm_date < b.farm_date ? -1 : a.farm_date > b.farm_date ? 1 : a.node - b.node));
   }
   dailySince(fromDate) { return this.daily.filter((d) => d.farm_date >= fromDate).sort((a, b) => (a.farm_date < b.farm_date ? -1 : a.farm_date > b.farm_date ? 1 : a.node - b.node)); }
@@ -305,6 +339,33 @@ export class Store {
     this.hourly.forEach((b) => { t = Math.min(t, b.hour); });
     if (this.raw.length) t = Math.min(t, this.raw[0].t);
     return isFinite(t) ? t : Date.now() - C.DAY_MS;
+  }
+}
+
+// A finished shed: everything comes from one fixed file in the repo (tools/freeze_site.mjs), so it never changes.
+export class FrozenStore extends Store {
+  constructor(cfg) { super(cfg); this.mode = 'api'; this.frozen = true; }
+  async restore() { return false; }
+  async persist() { /* nothing to save */ }
+  alerts() { return []; }
+  async refresh() {
+    if (this.lastOk) return;
+    try {
+      const res = await fetch(this.cfg.frozen);
+      if (!res.ok) throw new Error('the saved copy did not load (' + res.status + ')');
+      const text = await res.text(), j = JSON.parse(text);
+      this.bytes += text.length;
+      this.readings = j.readings;
+      this.addRaw(j.recent.map((r) => C.recFromRow(r, true)));
+      this.statusRecs = j.latest.map((r) => C.recFromRow(r, true));
+      j.hourly.rows.forEach((r) => { const b = C.bucketFromRow(r, true); this.hourly.set(b.node + '|' + C.isoUtc(b.hour), b); });
+      this.hourlyFrom = j.startDate.slice(0, 10);
+      this.daily = j.daily.rows.map((r) => dailyObj(j.daily.columns, r));
+      this.events = j.events.rows.map((r) => { const o = objFromRow(j.events.columns, r); return { t: C.toMs(o.time_utc, true), node: +o.node || null, kind: o.kind, note: o.note, source: o.source }; });
+      j.weather.rows.forEach((r) => { const w = C.weatherRec(j.weather.columns, r); if (w) this.weather.set(w.t, w); });
+      this.clip();
+      this.lastOk = Date.now(); this.lastError = '';
+    } catch (e) { this.lastError = e.message || String(e); throw e; }
   }
 }
 

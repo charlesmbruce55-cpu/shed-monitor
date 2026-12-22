@@ -1,6 +1,6 @@
 // NOW: is everything OK? One glance for Charles and Dad.
 import * as C from '../core.js';
-import { fmt, fmtAge, fmtDateTime, esc, scaleColor, textOn } from '../charts.js';
+import { fmt, fmtAge, fmtDateTime, fmtTime, esc, scaleColor, textOn } from '../charts.js';
 import { card, grid, nodeColor, nodeName, startMs, isOutside } from './common.js';
 
 let mapMetric = 'thi';
@@ -21,7 +21,8 @@ export function render(root, ctx) {
   const cls = bad ? 'bad' : warn ? 'warn' : 'ok';
   const head = bad || warn ? `${bad + warn} thing${bad + warn > 1 ? 's' : ''} need${bad + warn > 1 ? '' : 's'} attention` : 'All good';
   const sub = latest.size ? `${latest.size} of ${nodes.length} nodes reporting · shed heat now: ${worst ? worst : '—'}` : 'Waiting for the first readings';
-  root.insertAdjacentHTML('beforeend', `<div class="banner ${cls}"><div><b>${head}</b><span>${esc(sub)}</span></div></div>`);
+  if (store.frozen) root.insertAdjacentHTML('beforeend', '<p class="note">This page shows the last readings before the sensors were moved.</p>');
+  else root.insertAdjacentHTML('beforeend', `<div class="banner ${cls}"><div><b>${head}</b><span>${esc(sub)}</span></div></div>`);
 
   // ---- node tiles ----
   const tiles = document.createElement('div'); tiles.className = 'tiles'; root.appendChild(tiles);
@@ -42,7 +43,7 @@ export function render(root, ctx) {
     }
     rows.push(['Signal', r.rssi === null ? '—' : Math.round(r.rssi) + ' dBm']);
     tiles.insertAdjacentHTML('beforeend', `<div class="tile" style="--c:${color}">
-      <div class="t-head"><span class="t-name">${esc(nodeName(ctx, n.node))}</span><span class="t-age ${stale ? 'stale' : ''}" title="${esc(fmtDateTime(r.recv || r.t))}">${fmtAge(r.recv || r.t, now)}</span></div>
+      <div class="t-head"><span class="t-name">${esc(nodeName(ctx, n.node))}</span><span class="t-age ${stale ? 'stale' : ''}" title="${esc(fmtDateTime(r.recv || r.t))}">${store.frozen ? fmtTime(r.t) : fmtAge(r.recv || r.t, now)}</span></div>
       <div class="pos">${esc(n.position || '')}</div>
       <div class="t-big"><b>${fmt(r.thi)}</b><span class="muted">THI</span>${r.band ? `<span class="pill ${r.band}">${r.band}</span>` : ''}</div>
       <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
@@ -51,18 +52,17 @@ export function render(root, ctx) {
 
   const g = grid(root);
   // ---- attention list ----
-  const ab = card(g, { title: 'Needs attention', sub: 'Same wording as Dad’s card', png: false });
-  ab.innerHTML = alerts.length ? '<ul class="alerts">' + alerts.map((a) => `<li class="${a.level}"><span class="ic"></span><div><b>${esc(nodeName(ctx, a.node))}:</b> ${esc(a.title)}</div><div class="fix">${esc(a.fix)}</div></li>`).join('') + '</ul>'
+  if (!store.frozen) card(g, { title: 'Needs attention', sub: 'Same wording as Dad’s card', png: false }).innerHTML = alerts.length ? '<ul class="alerts">' + alerts.map((a) => `<li class="${a.level}"><span class="ic"></span><div><b>${esc(nodeName(ctx, a.node))}:</b> ${esc(a.title)}</div><div class="fix">${esc(a.fix)}</div></li>`).join('') + '</ul>'
     : '<p class="empty">Nothing to do. Every node is reporting and inside its limits.</p>';
 
   // ---- shed map ----
-  const mb = card(g, { title: 'Shed map', sub: 'Latest reading at each node. Positions come from the <i>nodes</i> tab in the Sheet; the layout from <i>config.json</i>.' });
+  const mb = card(g, { title: 'Shed map', sub: 'Latest reading at each node. Positions and layout come from <i>config.json</i>.' });
   drawMap(mb, ctx, latest);
 
   // ---- today so far ----
   const today = C.farmDate(now);
   const todays = store.dailyCurrent(today, now).filter((d) => d.farm_date === today);
-  const tb = card(g, { title: 'Today so far', sub: 'Farm day from 00:00 (UTC+2)', wide: true, png: false,
+  const tb = card(g, { title: store.frozen ? 'The last day (22 Dec, to 12:30)' : 'Today so far', sub: 'Farm day from 00:00 (UTC+2)', wide: true, png: false,
     csv: () => ({ header: ['node', 'max_thi', 'h_danger_plus', 'max_temp', 'min_temp', 'max_co2', 'mean_wind', 'completeness_pct'],
       rows: todays.map((d) => [d.node, d.thi_max, (d.h_danger || 0) + (d.h_emergency || 0), d.temp_max, d.temp_min, d.co2_max, d.wind_mean, d.completeness_pct]) }) });
   if (!todays.length) tb.innerHTML = '<p class="empty">No readings yet today.</p>';
@@ -83,7 +83,7 @@ export function drawMap(body, ctx, valueByNode, opts) {
   const metric = opts.metric || mapMetric;
   const nodes = ctx.store.nodeList();
   const house = ctx.store.cfg.house || null;          // layout of the house (config.json): cage rows, airflow
-  const [lo, hi] = RANGES[metric];
+  const [lo, hi] = (opts.ranges && opts.ranges[metric]) || RANGES[metric];
   const W = 640, H = house ? 320 : 300, m = 22;
   // the shed itself; with a house layout a column on the right holds the nodes hung outside
   const sx0 = m, sx1 = house ? 512 : W - m, sy0 = house ? 40 : m, sy1 = house ? 262 : H - m;
@@ -130,7 +130,7 @@ export function drawMap(body, ctx, valueByNode, opts) {
     s += `<text x="${cx}" y="${cy + r + 15}" text-anchor="middle" font-size="${house ? 12 : 14}" fill="#333" stroke="white" stroke-width="4" paint-order="stroke">${esc(short)}</text></g>`;
   });
   s += '</svg>';
-  const btns = ['thi', 'temp', 'rh', 'co2'].map((k) => `<button data-m="${k}" aria-pressed="${k === metric}">${k === 'thi' ? 'THI' : k === 'temp' ? 'Temp' : k === 'rh' ? 'Humidity' : 'CO₂'}</button>`).join('');
+  const btns = (opts.metrics || ['thi', 'temp', 'rh', 'co2']).map((k) => `<button data-m="${k}" aria-pressed="${k === metric}">${k === 'thi' ? 'THI' : k === 'temp' ? 'Temp' : k === 'rh' ? 'Humidity' : 'CO₂'}</button>`).join('');
   body.innerHTML = `<div class="row"><div class="seg">${btns}</div>${opts.caption ? `<span class="muted" style="font-size:12.5px">${opts.caption}</span>` : ''}</div><div class="shedmap">${s}</div>
     <div class="scale"><span>${lo}</span><span class="bar"></span><span>${hi} ${UNITS[metric]}</span></div>`;
   body.querySelector('.seg').addEventListener('click', (e) => {

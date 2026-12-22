@@ -19,7 +19,10 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from daily_check import load_raw, start_time, shed_series, DATA, TZ  # same method as the nightly check
+from daily_check import load_raw, shed_series, DATA, TZ  # same method as the nightly check
+from sites import load_site, clip
+
+LAYER = load_site('layer')                       # House 1 only: 6 Dec 17:00 to 22 Dec 12:30 (v2/config.json)
 
 MATURE = ['3A', '3B', '3C', '4A', '4B']           # control houses for House 1 (House 2 is still coming into lay)
 DEFECTS = {'Dirty', 'Breakages', 'Pulp', 'Rejects', 'Discards'}
@@ -27,9 +30,8 @@ SIZES = ['Extra large', 'Large', 'Standard', 'Medium', 'Small', 'Pullets']
 
 
 def climate_daily():
-    R = load_raw()
-    R = R[R.farm >= start_time()]
-    nodes = pd.read_csv(os.path.join(DATA, 'nodes.csv'))
+    R = clip(load_raw(), LAYER)
+    nodes = LAYER['nodes_df']
     ntype = dict(zip(nodes.node, nodes.type))
     inside = [n for n in nodes.node if ntype.get(n) != 'outside']
     outside = [n for n in nodes.node if ntype.get(n) == 'outside']
@@ -108,7 +110,7 @@ def main(egg_dir, out):
         for _, m in M.iterrows():
             lay.append({'kind': 'section', 'id': f"S{m.section}", 'label': f"Section {m.section}", 'section': m.section, 'row': m.row, 'y': m.y,
                         'x': None, 'birds_per_cage': m.birds_per_cage, 'aisle': m.aisle})
-    nodes = pd.read_csv(os.path.join(DATA, 'nodes.csv'))
+    nodes = LAYER['nodes_df']
     pp = os.path.join(os.path.dirname(DATA), 'reports', 'daily', 'positions.csv')
     P = pd.read_csv(pp) if os.path.exists(pp) else pd.DataFrame(columns=['node', 'max', 'day_dev', 'h_27_plus'])
     for _, n in nodes[nodes.type != 'outside'].iterrows():

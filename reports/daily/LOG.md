@@ -3,6 +3,11 @@
 Newest day at the top. Farm time (UTC+2). Day 1 = 7 Dec 2026 (first full day). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## 22 Dec (day 16) — last day in House 1, sensors moved at 12:30
+- A half day: the sensors were taken down at about 12:35 and moved to the brooder shed. Up to 12:30 the shed average ran from 22.1 to 31.1 °C, the warmest night of the trial (no node below 21.4 °C), until a shower at about 12:00 dropped three inside nodes by up to 2.5 °C within 20 min.
+- **Analysis:** Vent 2 was hottest by day and Vent 1 coldest at night one last time, so findings 1 and 2 held on every day and every recorded night since the vent nodes went in: 14 of 14 days and 12 of 12 nights. Both are now Confirmed.
+- **For the write-up:** the House 1 data set is now closed and fixed: 6 Dec 17:00 to 22 Dec 12:30, 13,813 readings. See the end-of-trial summary at the top of `FINDINGS.md`.
+
 ## 21 Dec (day 15) — second-hottest day, warmest night yet
 - The shed average ran from 20.2 °C, the warmest night yet (19.8 °C on 20 Dec), to 33.7 °C, just under the 20 Dec record. Vent 2 again reached 35.9 °C (0.7 h at 35 °C+) and equalled the record THI of 86.3 (12:41). It passed 27 °C at 07:51, the earliest yet, and its 08:00 reading pointed to a 34.5 °C peak, within the ±1.1 °C scatter (finding 19, second pass).
 - **Analysis:** The THI emergency (above 81) lasted 5.7 h at Vent 2 and 5.3 h at Node 4 in the centre aisle, 2.0 h at Vent 1 by the wall and 0.7 h at Node 5, against 3.3 h outside, an eightfold range inside one shed (finding 1). The wall was 1.24 °C cooler than Vent 2 by day, the widest gap yet (previously 0.55–1.0 °C), on the day with the most air moving there (0.26 against 0.03 m/s; findings 3 and 13).

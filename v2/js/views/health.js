@@ -41,7 +41,7 @@ export function render(root, ctx) {
 
   // ---- completeness grid ----
   const dates = Array.from(new Set(daily.map((d) => d.farm_date))).sort().slice(-45);
-  const cb = card(g, { title: 'Completeness: readings received vs expected', sub: 'each square = one node-day · green 100 %, red = missing data · today is partial', wide: true, png: false,
+  const cb = card(g, { title: 'Readings received (% of expected)', sub: 'each square = one node-day · green 100 %, red = missing data · today is partial', wide: true, png: false,
     csv: () => ({ header: ['node'].concat(dates), rows: nodes.map((n) => [n.node].concat(dates.map((dt) => { const d = daily.find((x) => x.node === n.node && x.farm_date === dt); return d ? d.completeness_pct : 0; }))) }) });
   if (dates.length) {
     let h = `<div class="tablewrap"><div class="hm" style="grid-template-columns: 90px repeat(${dates.length}, minmax(22px, 1fr)); min-width:${120 + dates.length * 24}px"><div></div>`;
@@ -59,7 +59,7 @@ export function render(root, ctx) {
   const b1 = card(g, { title: 'Battery voltage', sub: RES_LABEL[bt.res] + ' (lowest) · basic nodes run on the 18650; vent nodes only use it in power cuts', csv: seriesCsv(bt, 'V') });
   if (bt.series.length) lineChart(b1, { xs: bt.xs, series: bt.series, height: 220, unit: 'V', decimals: 2, bands: ZONES.batt, hlines: [{ y: C.LIMITS.batt.low, color: '#e8710a', label: 'low 3.5 V' }, { y: C.LIMITS.batt.critical, color: '#c62828', label: 'protect 3.4 V' }] }); else empty(b1);
   const rs = timeSeries(ctx, { field: 'rssi', stat: 'mean', dailyCol: 'rssi_mean' });
-  const b2 = card(g, { title: 'Radio signal at the gateway', sub: RES_LABEL[rs.res] + ' · closer to 0 = stronger; below about −115 dBm gets unreliable', csv: seriesCsv(rs, 'dBm') });
+  const b2 = card(g, { title: 'Radio signal at the gateway', sub: RES_LABEL[rs.res] + ' · closer to 0 = stronger; below about −115 dBm gets unreliable' + (ctx.store.cfg.profile === 'chick' ? '. In House 1 these nodes read −71 to −90' : ''), csv: seriesCsv(rs, 'dBm') });
   if (rs.series.length) lineChart(b2, { xs: rs.xs, series: rs.series, height: 220, unit: 'dBm', decimals: 0, bands: ZONES.rssi, hlines: [{ y: C.LIMITS.rssi.weak, color: '#c62828', label: 'weak −115' }] }); else empty(b2);
   const lg = timeSeries(ctx, { field: 'lag', stat: 'mean', dailyCol: 'lag_mean_s' });
   lg.series.forEach((s) => { s.values = s.values.map((v) => (v === null || v === undefined ? v : v / 60)); });

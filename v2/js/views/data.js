@@ -28,15 +28,15 @@ export function render(root, ctx) {
   // ---- source ----
   const sb = card(g, { title: 'Where the data comes from', png: false });
   const mode = store.mode === 'api' ? '<span class="badge">live link (fast)</span>' : store.mode === 'csv' ? '<span class="badge" style="background:#fff4d6;color:#7a5600">published CSV (slow: downloads everything)</span>' : 'not set';
-  sb.innerHTML = `<p>Source: ${mode}</p>
+  if (store.frozen) sb.innerHTML = `<p>A fixed copy of House 1, saved in the repo when the sensors moved out: <b>${(store.readings || 0).toLocaleString()} readings</b>, ${esc(store.cfg.startDate)} to ${esc(store.cfg.endDate)} farm time. It doesn’t change and doesn’t need the Google Sheet.</p><p><a href="${esc(store.cfg.frozen)}" download>Download the copy (JSON)</a></p>`;
+  else { sb.innerHTML = `<p>Source: ${mode}</p>
     <p class="muted" style="font-size:13px">Readings in memory: ${store.raw.length.toLocaleString()} · hourly rows: ${store.hourly.size.toLocaleString()} · daily rows: ${store.daily.length.toLocaleString()} · downloaded this visit: ${(store.bytes / 1024).toFixed(0)} KB
     ${store.lastBuild ? `<br>Sheet summaries last built: ${esc(fmtDateTime(Date.parse(store.lastBuild)))} farm time` : ''}${store.lastError ? `<br><b style="color:var(--bad)">Last error: ${esc(store.lastError)}</b>` : ''}</p>
     <label style="font-size:13px">Live link (the Sheet's web-app <code>/exec</code> URL, after <i>Dashboard.gs</i> is set up)<input type="url" id="api" value="${esc(store.cfg.apiUrl)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
     <label style="font-size:13px;display:block;margin-top:8px">Published CSV of the readings tab (fallback)<input type="url" id="csv" value="${esc(store.cfg.csvUrl)}"></label>
-    <label style="font-size:13px;display:block;margin-top:8px">Start (installation): hide readings before this farm date/time, e.g. UK bench tests <input type="text" id="start" value="${esc(store.cfg.startDate || '')}" placeholder="YYYY-MM-DD HH:MM" style="width:150px"></label>
     <div class="row" style="margin-top:10px"><button class="btn primary" id="save">Save &amp; reload</button><button class="btn" id="test">Test the live link</button><button class="btn" id="clear">Clear cached data</button><span id="msg" class="muted" style="font-size:13px"></span></div>`;
   sb.querySelector('#save').addEventListener('click', () => {
-    saveConfig({ apiUrl: sb.querySelector('#api').value.trim(), csvUrl: sb.querySelector('#csv').value.trim(), startDate: sb.querySelector('#start').value.trim() });
+    saveConfig({ apiUrl: sb.querySelector('#api').value.trim(), csvUrl: sb.querySelector('#csv').value.trim() });
     indexedDB.deleteDatabase('shedmon2'); location.reload();
   });
   sb.querySelector('#clear').addEventListener('click', () => { indexedDB.deleteDatabase('shedmon2'); location.reload(); });
@@ -47,6 +47,7 @@ export function render(root, ctx) {
     try { const j = await (await fetch(url + (url.includes('?') ? '&' : '?') + 'view=meta')).json(); msg.innerHTML = j.ok ? `<b style="color:var(--ok)">Works</b>: ${j.readings} readings, ${j.daily} daily rows, summaries built ${j.lastBuild ? esc(fmtDateTime(Date.parse(j.lastBuild))) : 'never — run setupDashboard'}` : 'Reached the Sheet but it said: ' + esc(j.error); }
     catch (e) { msg.textContent = 'Could not read it: check it is the /exec link and that Dashboard.gs is deployed as a new version.'; }
   });
+  }
 
   // ---- downloads ----
   const db = card(g, { title: 'Download', sub: 'CSV files open in Excel, Google Sheets, Python or R', png: false });
@@ -72,5 +73,5 @@ export function render(root, ctx) {
   // ---- dictionary ----
   const dd = card(g, { title: 'Data dictionary', png: false, wide: true, csv: () => ({ header: ['field', 'meaning'], rows: DICT }) });
   dd.innerHTML = `<div class="tablewrap"><table class="t"><thead><tr><th>Field</th><th style="text-align:left">Meaning</th></tr></thead><tbody>${DICT.map(([a, b]) => `<tr><td><code>${esc(a)}</code></td><td class="left">${esc(b)}</td></tr>`).join('')}</tbody></table></div>
-    <p class="note">Limits used: THI bands ${C.LIMITS.thi.alert}/${C.LIMITS.thi.danger}/${C.LIMITS.thi.emergency}; breed ISA Brown; temperature comfort ${C.LIMITS.temp.lsl}–${C.LIMITS.temp.usl} °C, heat stress from ${C.LIMITS.temp.stress} °C, danger from ${C.LIMITS.temp.severe} °C, emergency from ${C.LIMITS.temp.emergency} °C; CO₂ ≤ ${C.LIMITS.co2.isa.toLocaleString()} ppm (ISA guide) and ≤ ${C.LIMITS.co2.limit.toLocaleString()} ppm (Red Tractor / EU); light ~${C.LIMITS.lux.target} lux in an open-sided house (ISA), outdoor ~${C.LIMITS.co2.baseline}; airflow target ${C.LIMITS.wind.target}–${C.LIMITS.wind.good} m/s in hot weather (Hy-Line); battery low ${C.LIMITS.batt.low} V, protect ${C.LIMITS.batt.critical} V.</p>`;
+    <p class="note">${store.cfg.profile === 'chick' ? 'Limits used for chicks: target temperature by age (see the Warmth page), humidity 55–70 %, CO₂ under 2,500 ppm and never above 3,000 ppm, air speed under 0.15 m/s for young chicks. The layer limits below apply to the Layer shed page only. ' : ''}Limits used: THI bands ${C.LIMITS.thi.alert}/${C.LIMITS.thi.danger}/${C.LIMITS.thi.emergency}; breed ISA Brown; temperature comfort ${C.LIMITS.temp.lsl}–${C.LIMITS.temp.usl} °C, heat stress from ${C.LIMITS.temp.stress} °C, danger from ${C.LIMITS.temp.severe} °C, emergency from ${C.LIMITS.temp.emergency} °C; CO₂ ≤ ${C.LIMITS.co2.isa.toLocaleString()} ppm (ISA guide) and ≤ ${C.LIMITS.co2.limit.toLocaleString()} ppm (Red Tractor / EU); light ~${C.LIMITS.lux.target} lux in an open-sided house (ISA), outdoor ~${C.LIMITS.co2.baseline}; airflow target ${C.LIMITS.wind.target}–${C.LIMITS.wind.good} m/s in hot weather (Hy-Line); battery low ${C.LIMITS.batt.low} V, protect ${C.LIMITS.batt.critical} V.</p>`;
 }

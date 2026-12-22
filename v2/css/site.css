@@ -180,3 +180,18 @@ table.tbl.small td.hl { background: #e6f4ec; font-weight: 700; }
 .expand-backdrop { position: fixed; inset: 0; background: rgba(20,24,30,0.45); z-index: 1000; }
 body.noscroll { overflow: hidden; }
 @media (max-width: 700px) { .card.expanded { inset: 6px; padding: 10px; } }
+
+/* ---- shed switch ---- */
+.sites { display: inline-flex; border: 1px solid var(--line); border-radius: 11px; padding: 3px; background: var(--bg); gap: 3px; }
+.sites a { display: flex; flex-direction: column; padding: 5px 14px; border-radius: 8px; text-decoration: none; color: var(--muted); line-height: 1.25; }
+.sites a b { font-size: 14px; font-weight: 600; }
+.sites a span { font-size: 11.5px; display: inline-flex; align-items: center; gap: 5px; }
+.sites a i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.sites a.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.14); }
+.sites a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.banner.done { background: #eceae3; border-color: #d5d1c5; color: var(--ink); }
+.dot.done { background: #8d897d; }
+.agebar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 10px 14px; margin: 8px 0 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.agebar > b { font-size: 16px; } .agebar span { font-size: 14px; color: var(--muted); } .agebar span b { color: var(--ink); }
+table.steps td, table.steps th { text-align: center; } table.steps td.hl { background: #dff1e6; font-weight: 700; }
+@media (max-width: 600px) { .sites { width: 100%; } .sites a { flex: 1; align-items: center; padding: 6px 8px; } }
