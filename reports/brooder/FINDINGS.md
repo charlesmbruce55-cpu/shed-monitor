@@ -3,7 +3,7 @@
 A running list of patterns from the brooder shed, kept up to date by the nightly check (fuller review every Sunday night). House 1's list is finished and is in `reports/daily/FINDINGS.md`.
 
 - **Status key:** *Emerging* (1–4 days), *Consistent* (5+ days, same direction), *Confirmed* (2+ weeks, or tested), *Needs a check* (could be a sensor or siting issue rather than the shed).
-- **The shed:** closed walls, heaters inside, chicks in tiered cages. Day 1 = 23 Dec 2026 (chicks due as day-olds). The target temperature steps down with age (table in `v2/js/chick.js`), so results are judged as °C from target.
+- **The shed:** closed walls, heaters inside, chicks in tiered cages. Day 1 = 24 Dec 2026 (chicks due as day-olds). The target temperature steps down with age (table in `v2/js/chick.js`), so results are judged as °C from target.
 - **Still unknown:** sensor positions and tiers, cage layout, heater type, and which node is outside (set to node 3 for now).
 - **Uncertainty:** vent nodes have no side-by-side calibration (±0.5 °C). The signal is far weaker than in House 1, so check readings received before trusting a day.
 

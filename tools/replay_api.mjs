@@ -7,7 +7,7 @@ const port = +(process.argv[2] || 8765), NOW = process.argv[3] ? Date.parse(proc
 const read = (f) => { const r = parseCSV(fs.readFileSync(f, 'utf8')).filter((x) => x.length > 1); return { columns: r[0], rows: r.slice(1) }; };
 const raw = []; fs.readdirSync('data/raw').forEach((f) => { raw.push(...read('data/raw/' + f).rows); });
 const last = Math.max(...raw.map((r) => Date.parse(r[0])));
-const cfg = { chicksDay1: '2026-12-23' }, off = { 1: 0.3, 2: -0.8, 4: 0.9, 5: -1.4 };
+const cfg = { chicksDay1: '2026-12-24' }, off = { 1: 0.3, 2: -0.8, 4: 0.9, 5: -1.4 };
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5);
 for (let t = Math.ceil(last / 300000) * 300000; t < NOW; t += 300000) {
   const h = C.farmHour(t), out = 23 + 6 * Math.sin((h - 9) / 24 * 6.283), tg = K.targetAt(cfg, t).mid;
