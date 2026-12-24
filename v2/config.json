@@ -36,11 +36,10 @@
      "name": "Vent 2",
      "type": "vent",
      "interval_min": 5,
-     "position": "Waiting for a socket (electrician)",
+     "position": "Position to come",
      "x": null,
      "y": null,
-     "tier": "",
-     "waiting": true
+     "tier": ""
     },
     {
      "node": 3,
