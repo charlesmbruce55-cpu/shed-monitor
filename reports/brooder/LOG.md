@@ -3,6 +3,14 @@
 Newest day at the top. Farm time (UTC+2). Sensors in place from 22 Dec 2026, ~17:15; chicks due 24 Dec (their day 1). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## 24 Dec (chicks' day 1) — shed below target all day
+- ⚠️ **Too cold for day-old chicks:** the shed average was never in the 34–36 °C target (0 of 24 h): 12 h a bit cold, 12 h more than 2 °C below; mean 31.9 °C (day 32.5, night 31.4). Too cold by node: Vent 2 18.8 h, Vent 1 16.3 h, Node 5 4.3 h, Node 4 4.2 h. Worst 00:45–02:50, when all four inside nodes fell ~2.5 °C in 10 min; low 26.4 °C (Vent 2, 02:34). Sensor positions are unknown, so it may be warmer at the chicks.
+- ⚠️ Vent 1 air speed 0.2–0.3 m/s for 20 of 21 h (limit 0.15 m/s for young chicks); Vent 2 0.01 m/s.
+- Warmest Node 4 (on target 10.2 h); hottest moment Node 5 38.9 °C at 20:49 (0.5 h too hot); nodes 3.6 °C apart on average, 7.5 °C at 21:00. CO₂ peak 1,767 ppm (Vent 1, 04:05), 8.7 h over 1,000 ppm. RH 27–54%, under 40% for 8–22 h by node, never up to 55%. Shed +12.1 °C above outside at night, +3.8 °C by day.
+- Readings received: Vent 1 99.0% (median −110 dBm), Vent 2 99.3% (−107), node 3 100% (−105), node 4 100% (−99), node 5 98.6% (−112, SNR 0.1 dB). Vent 1 ran 2.8 h on battery (19:45–22:25) with no gap while Vent 2 stayed on mains and the heat carried on: probably Vent 1's plug or socket, not a power cut, and its backup battery now works (its airflow sensor drops out on battery: 36 W flags).
+- **Analysis:** Each heat-up (03:00, 19:10, 23:20) came with a CO₂ jump of 400–700 ppm within 20 min and no rise in absolute humidity, so the heaters probably burn fuel inside the shed (possibly charcoal or wood, which make CO₂ but little water; P6). The 00:45 drop came as Vent 1's air speed jumped from 0.01 to 0.20 m/s, so something was opened rather than the heat going off (finding 2).
+- **For the write-up:** First capability figure: shed Ppk ≈ −0.50 against 34–36 °C (mean 2.1 °C below the lower limit, σ 1.4 °C on 30-min averages; Node 5 −0.12 to Vent 2 −0.71). Even if centred, Pp would be only 0.24, so both the heat setting and its steadiness need fixing.
+
 ## 23 Dec (empty shed) — 40 °C at noon, Vent 2 on
 - Warm-up: ~28–29 °C overnight, a step to ~31 °C from ~02:30, then the sun and heat took the shed average to 40.7 °C at 13:40 (Node 5 42.5 °C): 7 h above 36 °C, 2.5 h above 38 °C. It cooled to ~28 °C by 21:30, then the heat went up at ~22:00: 32–36 °C by midnight (Node 4 36.2 °C, Vent 2 31.8 °C), 11–15 °C above outside. CO₂ 437–591 ppm, up ~75 ppm after 22:00; RH under 40% for 14 h (low 19% at 13:40).
 - **Vent 2 is reporting since 06:29** (socket fitted, it seems; config still says "waiting"). Readings received: all nodes 99–100%. Median signal: Vent 1 −110 dBm, Vent 2 −106, node 3 −104, node 4 −102, node 5 −113 (SNR −0.3 dB, the thinnest margin, but nothing lost).
