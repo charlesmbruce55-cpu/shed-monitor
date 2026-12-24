@@ -13,7 +13,7 @@
    "startDate": "2026-12-22 17:15",
    "endDate": null,
    "chicksDay1": "2026-12-24",
-   "chicksNote": "Day-old chicks due 24 Dec (Thursday). Change chicksDay1 if they arrive on another date.",
+   "chicksNote": "Day-old chicks arrived 24 Dec 2026 (confirmed).",
    "breed": "ISA Brown",
    "house": {
     "name": "Brooder shed",
@@ -72,7 +72,7 @@
      "tier": ""
     }
    ],
-   "building": "Closed walls, heaters inside (heater type to confirm)"
+   "building": "Closed walls; heat comes from coal burners outside the shed"
   },
   {
    "id": "layer",
