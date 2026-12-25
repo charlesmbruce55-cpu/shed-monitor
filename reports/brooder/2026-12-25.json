@@ -1,0 +1,58 @@
+{
+ "farm_date": "2026-12-25",
+ "generated_utc": "2026-12-25T22:16:43Z",
+ "data_until_farm": "2026-12-24 23:55",
+ "day_number": 3,
+ "nodes": {},
+ "shed": {},
+ "outside": {
+  "model": {
+   "temp_min": 16.0,
+   "temp_max": 24.3,
+   "rain_mm": 0.2,
+   "cloud_mean": 94,
+   "kind": "forecast/past"
+  }
+ },
+ "events": [],
+ "flags": [
+  {
+   "level": "problem",
+   "kind": "data",
+   "text": "Data only reaches 2026-12-24 23:55 farm time, so this day is incomplete (farm internet, gateway or the archive)"
+  },
+  {
+   "level": "problem",
+   "kind": "silent",
+   "text": "Vent 1: no readings at all (last seen 24 Dec 23:55)"
+  },
+  {
+   "level": "problem",
+   "kind": "silent",
+   "text": "Vent 2: no readings at all (last seen 24 Dec 23:54)"
+  },
+  {
+   "level": "problem",
+   "kind": "silent",
+   "text": "Node 3 (outside): no readings at all (last seen 24 Dec 23:50)"
+  },
+  {
+   "level": "problem",
+   "kind": "silent",
+   "text": "Node 4: no readings at all (last seen 24 Dec 23:50)"
+  },
+  {
+   "level": "problem",
+   "kind": "silent",
+   "text": "Node 5: no readings at all (last seen 24 Dec 23:50)"
+  }
+ ],
+ "chicks": {
+  "day": 2,
+  "target_c": [
+   34.0,
+   36.0
+  ],
+  "in_shed": true
+ }
+}

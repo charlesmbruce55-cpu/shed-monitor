@@ -3,6 +3,12 @@
 Newest day at the top. Farm time (UTC+2). Sensors in place from 22 Dec 2026, ~17:15; chicks due 24 Dec (their day 1). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## 25 Dec (chicks' day 2) — no data: all sensors silent
+- ⚠️ **No readings at all for 25 Dec (0% received on all five nodes).** Every node went quiet together after 23:56 on 24 Dec, outside node included, and the archive at 00:16 tonight still had nothing new: an outage of 24 h+. That all-at-once pattern matches the 13 Dec outage (gateway power), so it's probably the gateway, the office power or WiFi, not the shed. At the last readings the batteries were 3.83–3.97 V and the signal was normal (−98 to −116 dBm). The sensors can't show how warm the chicks were on day 2 (someone checks by hand). The gateway needs checking and restarting. The nodes' SD cards should hold the missing day.
+- Last readings (23:50–23:55, 24 Dec): Node 4 35.4 °C and Node 5 35.7 °C on target, Vent 1 30.2 °C and Vent 2 28.6 °C more than 2 °C below 34 °C; CO₂ 1,512 ppm (Vent 1) and 1,219 ppm (Vent 2).
+- **Analysis:** P4 and P7 (finding 2) can't be checked for day 2, so they carry over to 26 Dec. This is the second total outage and both trace to the office end (finding 5): the gateway is the network's single point of failure.
+- **For the write-up:** A Pareto chart of data loss: the weak radio links lost under 1.5% of readings per node on 22–24 Dec, while this one gateway outage lost a whole day. That leaves about 69% of brooder hours covered so far (22 Dec 17:15 to 26 Dec 00:00), so availability belongs in the measurement-system section.
+
 ## 24 Dec (chicks' day 1) — shed below target all day
 - ⚠️ **Too cold for day-old chicks:** the shed average was never in the 34–36 °C target (0 of 24 h): 12 h a bit cold, 12 h more than 2 °C below; mean 31.9 °C (day 32.5, night 31.4). Too cold by node: Vent 2 18.8 h, Vent 1 16.3 h, Node 5 4.3 h, Node 4 4.2 h. Worst 00:45–02:50, when all four inside nodes fell ~2.5 °C in 10 min; low 26.4 °C (Vent 2, 02:34). Sensor positions are unknown, so it may be warmer at the chicks.
 - ⚠️ Vent 1 air speed 0.2–0.3 m/s for 20 of 21 h (limit 0.15 m/s for young chicks); Vent 2 0.01 m/s.
