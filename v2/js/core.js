@@ -149,7 +149,27 @@ export function cleanBucket(b) {
   }
   return b;
 }
-export function recKey(r) { return r.node + '|' + r.t + '|' + (r.boot === null ? '' : r.boot); }
+// A reading without its own time (node clock lost) is keyed by arrival, because retimeBursts may move its t.
+export function recKey(r) { return r.node + '|' + (r.read === null && r.recv ? r.recv : r.t) + '|' + (r.boot === null ? '' : r.boot); }
+// After an outage the gateway sends its saved readings in one burst. A node that has lost its clock is timed by arrival,
+// so count back from the next reading with the node's reading counter instead (same rule as load_raw in tools/daily_check.py).
+export function retimeBursts(recs) {
+  const by = {};
+  recs.forEach(function (r) { if (r.read === null && r.recv && r.boot !== null) (by[r.node] = by[r.node] || []).push(r); });
+  Object.keys(by).forEach(function (n) {
+    const step = (+n === 1 || +n === 2 ? 5 : 10) * 60000;
+    const g = by[n].sort(function (a, b) { return a.recv - b.recv || a.boot - b.boot; });
+    let moved = false;
+    for (let i = g.length - 1; i >= 0; i--) {
+      g[i].t = g[i].recv;
+      if (i === g.length - 1) continue;
+      const gap = g[i + 1].recv - g[i].recv, d = g[i + 1].boot - g[i].boot;
+      moved = gap < 0.8 * step && d >= 0 && d < 2000 && (d * step > gap + 90000 || (d === 0 && moved));
+      if (moved) g[i].t = g[i + 1].t - step * d;
+    }
+  });
+  return recs;
+}
 
 // ---------- hourly buckets ----------
 // Variables summarised per node per hour: n, mean, min, max.

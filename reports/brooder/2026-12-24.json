@@ -1,7 +1,7 @@
 {
  "farm_date": "2026-12-24",
- "generated_utc": "2026-12-24T22:16:53Z",
- "data_until_farm": "2026-12-24 23:55",
+ "generated_utc": "2026-12-26T12:35:36Z",
+ "data_until_farm": "2026-12-26 14:30",
  "day_number": 2,
  "nodes": {
   "1": {
@@ -284,11 +284,11 @@
    "temp_max": 31.6
   },
   "model": {
-   "temp_min": 17.2,
-   "temp_max": 28.4,
-   "rain_mm": 7.6,
-   "cloud_mean": 74,
-   "kind": "forecast/past"
+   "temp_min": 16.7,
+   "temp_max": 26.0,
+   "rain_mm": 1.9,
+   "cloud_mean": 68,
+   "kind": "past"
   }
  },
  "events": [],
@@ -337,11 +337,6 @@
    "level": "notable",
    "kind": "sudden",
    "text": "Sudden change: 4 inside nodes fell 1.5 \u00b0C+ within 20 min around 00:30 (up to 3.4 \u00b0C)"
-  },
-  {
-   "level": "info",
-   "kind": "weather",
-   "text": "Rain: 8 mm (weather model)"
   }
  ],
  "chicks": {
@@ -371,7 +366,7 @@
    },
    "2": {
     "name": "Vent 2",
-    "where": "Waiting for a socket (electrician)",
+    "where": "Position to come",
     "x": null,
     "y": null,
     "day_mean": 32.44,

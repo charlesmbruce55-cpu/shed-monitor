@@ -3,11 +3,13 @@
 Newest day at the top. Farm time (UTC+2). Sensors in place from 22 Dec 2026, ~17:15; chicks due 24 Dec (their day 1). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
-## 25 Dec (chicks' day 2) — no data: all sensors silent
-- ⚠️ **No readings at all for 25 Dec (0% received on all five nodes).** Every node went quiet together after 23:56 on 24 Dec, outside node included, and the archive at 00:16 tonight still had nothing new: an outage of 24 h+. That all-at-once pattern matches the 13 Dec outage (gateway power), so it's probably the gateway, the office power or WiFi, not the shed. At the last readings the batteries were 3.83–3.97 V and the signal was normal (−98 to −116 dBm). The sensors can't show how warm the chicks were on day 2 (someone checks by hand). The gateway needs checking and restarting. The nodes' SD cards should hold the missing day.
-- Last readings (23:50–23:55, 24 Dec): Node 4 35.4 °C and Node 5 35.7 °C on target, Vent 1 30.2 °C and Vent 2 28.6 °C more than 2 °C below 34 °C; CO₂ 1,512 ppm (Vent 1) and 1,219 ppm (Vent 2).
-- **Analysis:** P4 and P7 (finding 2) can't be checked for day 2, so they carry over to 26 Dec. This is the second total outage and both trace to the office end (finding 5): the gateway is the network's single point of failure.
-- **For the write-up:** A Pareto chart of data loss: the weak radio links lost under 1.5% of readings per node on 22–24 Dec, while this one gateway outage lost a whole day. That leaves about 69% of brooder hours covered so far (22 Dec 17:15 to 26 Dec 00:00), so availability belongs in the measurement-system section.
+## 25 Dec (chicks' day 2) — below target all day (data recovered)
+*Rewritten on 26 Dec. The first version said "no data": the gateway was offline from 23:56 on 24 Dec, but it kept every reading and sent them at ~11:11 on 26 Dec.*
+- ⚠️ **Below target all day:** the shed average was never in 34–36 °C (29.0–33.4 °C, mean 31.2 °C), with outside only 17–28 °C. More than 2 °C too cold: Vent 2 23.4 h, Vent 1 20.4 h, Node 4 10.0 h, Node 5 8.2 h. Hottest moment Node 5 38.4 °C.
+- CO₂ peaked at 2,209 ppm (Vent 2, just after midnight) and 2,083 ppm (Vent 1), the highest yet but under the 2,500 ppm limit. RH averaged 37–43%, too dry.
+- Readings received: 97.6–99.3% on every node. Vent 1 ran on battery for ~6.2 h.
+- **Analysis:** CO₂ rose at every burst of heat (00:00, 03:30, 19:00, 22:00) and faded in between, now seen on two days running, so P6 (some coal exhaust getting in) is stronger; P7 (heat stays short of target when managed by hand) held.
+- **For the write-up:** The gateway's saved queue turned a 35 h outage into only ~24 min of missing readings: a good example of designing out a single point of failure's worst effect, though live warnings were still lost.
 
 ## 24 Dec (chicks' day 1) — shed below target all day
 - ⚠️ **Too cold for day-old chicks:** the shed average was never in the 34–36 °C target (0 of 24 h): 12 h a bit cold, 12 h more than 2 °C below; mean 31.9 °C (day 32.5, night 31.4). Too cold by node: Vent 2 18.8 h, Vent 1 16.3 h, Node 5 4.3 h, Node 4 4.2 h. Worst 00:45–02:50, when all four inside nodes fell ~2.5 °C in 10 min; low 26.4 °C (Vent 2, 02:34). Sensor positions are unknown, so it may be warmer at the chicks.

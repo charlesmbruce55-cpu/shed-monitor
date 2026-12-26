@@ -171,7 +171,7 @@ export class Store {
       if (this.rawKeys.has(k)) return;
       this.rawKeys.add(k); this.raw.push(r); added++;
     });
-    if (added) this.raw.sort((a, b) => a.t - b.t);
+    if (added) { C.retimeBursts(this.raw); this.raw.sort((a, b) => a.t - b.t); }
     return added;
   }
 

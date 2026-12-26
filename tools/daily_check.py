@@ -54,6 +54,18 @@ def load_raw():
             med = lag[(lag > 0) & (lag < 600)].groupby(R['node']).median()
             R.loc[miss, 'reading_utc'] = R.loc[miss, 'received_utc'] - pd.to_timedelta(R.loc[miss, 'node'].map(med).fillna(90), unit='s')
             R.loc[miss, 'flags'] = R.loc[miss, 'flags'].fillna('').astype(str) + 'T'
+            # After an outage the gateway sends its saved readings in one burst, so arrival time is no use for those.
+            # Count back from the next reading with the node's reading counter (boot): vents 5 min, others 10 min.
+            for node, g in R[miss].sort_values(['received_utc', 'boot']).groupby('node'):
+                step = 5 if node in (1, 2) else 10
+                ix, rc, bt = list(g.index), list(g['received_utc']), list(g['boot'])
+                tm = list(g['reading_utc'])
+                moved = [False] * len(ix)
+                for i in range(len(ix) - 2, -1, -1):
+                    d = bt[i + 1] - bt[i]
+                    if (rc[i + 1] - rc[i]).total_seconds() < 0.8 * step * 60 and 0 <= d < 2000 and (d * step * 60 > (rc[i + 1] - rc[i]).total_seconds() + 90 or (d == 0 and moved[i + 1])):
+                        tm[i] = tm[i + 1] - pd.Timedelta(minutes=step * d); moved[i] = True
+                R.loc[ix, 'reading_utc'] = tm
     R = R.dropna(subset=['reading_utc']).drop_duplicates(['node', 'reading_utc']).sort_values('reading_utc')
     R['farm'] = R['reading_utc'].dt.tz_convert(TZ)
     # Sensor faults, not weather: e.g. Vent 2 read 182.7 °C / 100 %RH for one reading on 15 Dec 14:40 farm.
@@ -175,8 +187,10 @@ def main():
                 flag('problem', f"{nm}: temperature stuck on one value for {longest * iv // 60} h", 'stuck')
         late = ((g['received_utc'] - g['reading_utc']).dt.total_seconds() / 60)
         o['late_readings'] = int((late > 30).sum())
-        clock = ((g['received_utc'] - g['reading_utc']).dt.total_seconds() / 60).abs()
-        if (clock > 24 * 60).any():
+        # A long delay on its own is just the gateway sending saved readings after an outage; a wrong clock runs ahead of
+        # arrival, or sits more than 7 days behind.
+        delay = (g['received_utc'] - g['reading_utc']).dt.total_seconds() / 60
+        if ((delay < -10) | (delay > 7 * 24 * 60)).any():
             flag('problem', f"{nm}: clock looks wrong (reading time far from arrival time)", 'clock')
         b = g['battery_v'].dropna()
         if len(b):
