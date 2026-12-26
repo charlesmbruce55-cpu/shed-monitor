@@ -3,6 +3,13 @@
 Newest day at the top. Farm time (UTC+2). Sensors in place from 22 Dec 2026, ~17:15; chicks due 24 Dec (their day 1). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## 26 Dec (chicks' day 3) — nearer target; Vent 2 probably moved
+- ⚠️ **A bit cold most of the day:** shed average on the 32–34 °C target 6 h, a bit cold 17 h, too cold 0.5 h (mean 31.4 °C, Ppk −0.20). By node, more than 2 °C too cold: Vent 2 8.2 h (low 26.7 °C at 00:25), Vent 1 5.2 h, Node 5 4.8 h (27.3 °C at 22:00); Node 4 warmest (10.2 h on target).
+- ⚠️ **Vent 2 too warm 1.2 h** in the late evening (37.3 °C at 23:00), after its probable move (below). CO₂ peak 1,945 ppm (Vent 1, 05:10), 9.4 h over 1,000 ppm; RH means 37–41%, never up to 55%.
+- Readings received 97.2–98.6% on every node; median signal Node 4 −99 dBm, Node 3 −100, Vent 1 −108, Vent 2 −112, Node 5 −113 (SNR −0.5 dB). Both vents ran on battery ~12:00–13:05 with no gap, so Vent 2's backup battery works too; Vent 1 was also on battery 03:25–05:35 (its 7th spell in 3 days).
+- **Analysis:** At 11:40 Vent 2 lost mains and jumped 3.5 °C in 5 min; from then on it read warmer than the shed (+3.2 °C in the evening), in stiller air (0.04–0.09 m/s), with CO₂ equal to Vent 1's (ratio 0.98, was 0.75–0.88), so it was probably moved and its "coldest at night" record stops there (finding 3, P5). The shed mean barely moved (31.2 → 31.4 °C); time on target rose only because the target stepped down, which is the basis of a new prediction for 28 Dec (P8).
+- **For the write-up:** Over 24–26 Dec, all 19 half-hours with a heat-up of 1 °C or more came with CO₂ rising (mean +268 ppm, against −37 ppm otherwise; r = 0.66): a measurable link between stoking and CO₂ for the root-cause chapter (finding 6).
+
 ## 25 Dec (chicks' day 2) — below target all day (data recovered)
 *Rewritten on 26 Dec. The first version said "no data": the gateway was offline from 23:56 on 24 Dec, but it kept every reading and sent them at ~11:11 on 26 Dec.*
 - ⚠️ **Below target all day:** the shed average was never in 34–36 °C (29.0–33.4 °C, mean 31.2 °C), with outside only 17–28 °C. More than 2 °C too cold: Vent 2 23.4 h, Vent 1 20.4 h, Node 4 10.0 h, Node 5 8.2 h. Hottest moment Node 5 38.4 °C.
