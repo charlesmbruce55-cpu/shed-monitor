@@ -7,7 +7,7 @@ A running list of patterns from the brooder shed, kept up to date by the nightly
 - **Outside node:** node 3 (confirmed 22 Dec; the first evening's readings had already pointed to it).
 - **Still unknown:** sensor positions and tiers, cage layout, and whether hot air or hot water carries the heat.
 - **Uncertainty:** vent nodes have no side-by-side calibration (±0.5 °C). The signal is far weaker than in House 1, so check readings received before trusting a day.
-- **Data gap:** no readings from any node from 23:56 on 24 Dec through the whole of 25 Dec (chicks' day 2), and still none at 00:16 on 26 Dec. Day counts below don't include 25 Dec.
+- **Outage, data recovered:** the gateway was offline from 23:56 on 24 Dec to ~11:11 on 26 Dec, then sent everything it had saved. Only ~24 min is missing (finding 5).
 
 ## Questions this shed can answer
 1. Can the heating hold the target, day and night? (time on target, Ppk on °C from target)
@@ -35,7 +35,7 @@ A running list of patterns from the brooder shed, kept up to date by the nightly
 - **P1 (22 Dec): the heating levels off ~9 °C above outside.** On 23 Dec the shed went to 32–36 °C at night with outside at 21 °C (11–15 °C above), so the 22 Dec plateau at ~29.5 °C was the setting, not the heater's limit (finding 2).
 
 ## Open questions to ask Dad
-- **Gateway (urgent):** nothing has arrived since 23:56 on 24 Dec. Is the gateway on, plugged into the inverter and connected to the WiFi? Was there a power or internet cut around midnight? A restart should bring it back; later, collect the SD cards to fill the gap.
+- What was done on 26 Dec at ~11:11 to bring the gateway back, and did the office power or WiFi go off just before midnight on 24 Dec?
 - What time on 24 Dec did the chicks arrive? (Before or after the 03:00 CO₂ jump decides a lot, see P6.) How many cages and tiers, chicks per cage?
 - Where does each sensor hang, and on which tier? Is Vent 1 near a door, vent or opening (finding 4)? Where is Vent 2?
 - Does hot air or hot water carry the heat into the shed? If air, is it drawn from near the burners? Where does the chimney let out, and does the shed ever smell of smoke? When are the burners stoked? (P6)
