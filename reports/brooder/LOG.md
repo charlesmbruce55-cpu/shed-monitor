@@ -3,6 +3,21 @@
 Newest day at the top. Farm time (UTC+2). Sensors in place from 22 Dec 2026, ~17:15; chicks due 24 Dec (their day 1). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## Week 1 round-up (22–27 Dec)
+- **Positions:** by day the inside nodes agree within ±0.4 °C; at night the warm spot is now Vent 2 (+3 to +5 °C over Vent 1 since its probable move on 26 Dec), Node 5 and Node 4 have lost the warm lead they had on 23–25 Dec, and Vent 1 is coldest (6-day mean night deviation: Node 5 +1.02, Node 4 +0.66, Vent 1 −0.93 °C).
+- **Strongest findings:** (6) CO₂ follows the stoking: all 20 half-hours with a heat-up of 1 °C+ came with CO₂ rising (mean +286 ppm, r = 0.67 over 192 half-hours), and on 27 Dec, with no evening burst, CO₂ stayed at ~560 ppm all evening; (1) heating dries the shed: absolute humidity inside at or below outside for 6 days, RH never up to 55%; (2/P7/P8) hand-stoked heat holds the shed mean at 31–32 °C whatever the target, with σ ≈ 1 °C.
+- **Trend:** first full week, so no week to compare with; within it, shed time on target went 0, 0, 6, 9 h (days 1–4) and Ppk −0.50, −1.06, −0.20, −0.04, only because the target stepped down (P8).
+- **Signal and readings received:** 97.2–101% on every node every day; median −100 to −114 dBm. One gateway outage (24–26 Dec, 35 h) cost only ~24 min of data (finding 5).
+- **Suggested figure:** scatter of change in temperature (nodes 4 and 5) against change in CO₂ (Vent 1) per half-hour, 24–27 Dec, heat-ups highlighted: the root-cause evidence for finding 6 in one picture.
+- **Open questions:** sensor positions and tiers; hot air or hot water, and where the chimney lets out; was Vent 2 moved on 26 Dec, and was anything changed on 26–27 Dec.
+
+## 27 Dec (chicks' day 4) — no evening stoking, CO₂ stays low
+- ⚠️ **Cold at night at three spots:** more than 2 °C below the 32–34 °C target for Vent 1 6.2 h (low 26.3 °C at 05:25), Node 4 4.0 h and Node 5 4.0 h, mostly 01:00–07:30. ⚠️ **Vent 2 too warm 2.3 h** (36.7 °C at 03:50); nodes were 7.0 °C apart at 01:00.
+- Shed average on target 9 h, a bit cold 14.5 h, never too cold (mean 31.9 °C; day 32.3, night 31.5; Ppk −0.04). CO₂ peak 1,760 ppm (Vent 1, 03:50), 5.5 h over 1,000 ppm; RH means 33–38%, never up to 55%.
+- Readings received 99.7–101% on every node; median signal Nodes 3 and 4 −100 dBm, both vents −110, Node 5 −114 (SNR −0.8 dB). No mains loss on either vent. Node 5's battery is 3.83 V and falling ~0.02 V a day: charge it in the first week of January.
+- **Analysis:** The only big stoking came at ~03:30 (shed +2.8 °C and CO₂ +626 ppm in 30 min); with no burst at 17:00–19:00, Vent 1's CO₂ stayed at 520–575 ppm all evening while the shed held ~31 °C with chicks in, and the evening level has fallen 1,296 → 562 ppm over 24–27 Dec as the chicks grow. That points to the stoking (exhaust, or shutting the shed at stoking time), not the chicks' breathing, as the main CO₂ source (finding 6, P6).
+- **For the write-up:** The shed's σ has stayed at about 1 °C for four days (0.9–1.4 °C), so Pp ≈ 0.3 even if centred: Ppk rose from −1.06 to −0.04 only because the target came down to meet the heat, not because control improved (finding 2, P8).
+
 ## 26 Dec (chicks' day 3) — nearer target; Vent 2 probably moved
 - ⚠️ **A bit cold most of the day:** shed average on the 32–34 °C target 6 h, a bit cold 17 h, too cold 0.5 h (mean 31.4 °C, Ppk −0.20). By node, more than 2 °C too cold: Vent 2 8.2 h (low 26.7 °C at 00:25), Vent 1 5.2 h, Node 5 4.8 h (27.3 °C at 22:00); Node 4 warmest (10.2 h on target).
 - ⚠️ **Vent 2 too warm 1.2 h** in the late evening (37.3 °C at 23:00), after its probable move (below). CO₂ peak 1,945 ppm (Vent 1, 05:10), 9.4 h over 1,000 ppm; RH means 37–41%, never up to 55%.
