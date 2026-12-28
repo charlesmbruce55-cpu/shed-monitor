@@ -3,6 +3,13 @@
 Newest day at the top. Farm time (UTC+2). Sensors in place from 22 Dec 2026, ~17:15; chicks due 24 Dec (their day 1). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## 28 Dec (chicks' day 5) — power cut, CO₂ to 2,582 ppm
+- ⚠️ **CO₂ over 2,500 ppm in a power cut:** both vents lost mains 21:36–23:21 and CO₂ rose from ~830 to ~1,600 ppm in an hour at both with no heat-up, peaking at 2,582 ppm (Vent 2, 23:14, one 5-min reading) and 2,295 ppm (Vent 1, 23:25). It was back to ~1,000 ppm 15 min after the mains returned; never near 3,000 ppm.
+- ⚠️ **Vent 2's spot too warm 11.7 h** (over 34 °C, mostly 00:00–09:00; 38.6 °C at 01:54); Vent 1 4.8 h, Node 5 2.5 h, Node 4 0.5 h. On the step-down day the shed average was on the new 30–32 °C target 7 h, a bit warm 14 h, too hot 1.5 h, a bit cold 1.5 h (mean 32.3 °C, σ 1.24 °C, Ppk −0.09); coldest Node 5 27.6 °C during the cut.
+- Readings received 100% on every node; median signal Node 4 −100 dBm, Node 3 −101, Vent 1 −108, Vent 2 −111, Node 5 −114 (SNR −1.3 dB). Both vents kept reporting on battery through the cut.
+- **Analysis:** This is the first big CO₂ climb with no heat-up (~750 ppm/h at both vents while the shed sat at 29–30 °C), and ~1,500 ppm cleared within 15 min of the power returning, so something on mains, probably a fan, gives the shed most of its fresh air at night (new P10). A shut shed can therefore build CO₂ fast on its own (P6's second explanation), though the stoking at ~01:30 still added +1,000 ppm in 30 min (finding 6).
+- **For the write-up:** A 1¾ h night-time power cut took CO₂ from ~830 to 2,582 ppm: a failure mode with a measured effect for an FMEA table, and an argument for a CO₂ alarm that keeps working when the mains is off (the sensors did, on battery).
+
 ## Week 1 round-up (22–27 Dec)
 - **Positions:** by day the inside nodes agree within ±0.4 °C; at night the warm spot is now Vent 2 (+3 to +5 °C over Vent 1 since its probable move on 26 Dec), Node 5 and Node 4 have lost the warm lead they had on 23–25 Dec, and Vent 1 is coldest (6-day mean night deviation: Node 5 +1.02, Node 4 +0.66, Vent 1 −0.93 °C).
 - **Strongest findings:** (6) CO₂ follows the stoking: all 20 half-hours with a heat-up of 1 °C+ came with CO₂ rising (mean +286 ppm, r = 0.67 over 192 half-hours), and on 27 Dec, with no evening burst, CO₂ stayed at ~560 ppm all evening; (1) heating dries the shed: absolute humidity inside at or below outside for 6 days, RH never up to 55%; (2/P7/P8) hand-stoked heat holds the shed mean at 31–32 °C whatever the target, with σ ≈ 1 °C.
