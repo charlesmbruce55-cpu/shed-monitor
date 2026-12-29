@@ -144,6 +144,7 @@ function freshness() {
   const src = store.mode === 'api' ? 'live link' : store.mode === 'csv' ? 'published CSV' : 'no source';
   $('#fresh').textContent = store.lastError ? 'Can’t reach the data: ' + store.lastError
     : newest ? `Latest reading ${fmtAge(newest)} · ${src}` : 'Loading…';
+  if (!store.live && !store.lastError && store.mode !== 'none' && ageMin >= 20) { $('#dot').className = 'dot warn'; $('#fresh').textContent = 'Loading the latest readings…'; }
   const f = new Date(Date.now() + C.FARM_UTC_OFFSET_H * C.HOUR_MS);
   $('#farmclock').textContent = 'Farm time ' + fmtDay(Date.now()) + ' ' + fmtTime(Date.now());
   void f;

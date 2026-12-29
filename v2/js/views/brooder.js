@@ -53,6 +53,11 @@ export const now = { render(root, ctx) {
   const ord = { bad: 0, warn: 1, info: 2 }; alerts.sort((a, b) => ord[a.level] - ord[b.level] || a.node - b.node);
   const bad = alerts.filter((a) => a.level === 'bad').length, warn = alerts.filter((a) => a.level === 'warn').length;
   const waiting = nodes.filter((n) => n.waiting && !latest.has(n.node)), expected = nodes.length - waiting.length;
+  // Just opened with an old saved copy: say so, instead of raising alarms about readings that are on their way
+  if (!store.live && !store.lastError && !Array.from(latest.values()).some((r) => !isOld(store.meta(r.node) || {}, r, t))) {
+    root.insertAdjacentHTML('beforeend', '<div class="avgnow"><div class="a-label">Average temperature in the shed now</div><div class="a-big"><b style="font-size:34px;line-height:1.3">Loading the latest readings…</b></div><div class="a-sub">This can take up to half a minute.</div></div>');
+    return;
+  }
   root.insertAdjacentHTML('beforeend', averageNow(ctx, nodes, latest, t));
   root.insertAdjacentHTML('beforeend', `<div class="banner ${bad ? 'bad' : warn ? 'warn' : 'ok'}"><div><b>${bad || warn ? `${bad + warn} thing${bad + warn > 1 ? 's' : ''} need${bad + warn > 1 ? '' : 's'} attention` : 'All good'}</b><span>${latest.size} of ${expected} nodes reporting${waiting.length ? ' · ' + waiting.map((n) => esc(n.name)).join(', ') + ' waiting for power' : ''}</span></div></div>`);
   const tg = heading(root, ctx);
@@ -86,16 +91,17 @@ export const now = { render(root, ctx) {
 
 // The plan with a slider over the last 24 hours (half-hour steps; the right-hand end is the latest reading).
 const STEPS24 = 48;
-let planTimer = null;
+let planTimer = null, planAt = null;                    // planAt: the moment shown (null = now), kept when the page redraws each minute
 function livePlan(body, ctx, nodes, latest) {
-  clearInterval(planTimer);
+  const wasPlaying = planTimer !== null; clearInterval(planTimer); planTimer = null;
   const t1 = ctx.now, by = new Map(nodes.map((n) => [n.node, []]));
   ctx.store.rawSince(t1 - 25.5 * C.HOUR_MS).forEach((r) => { if (by.has(r.node)) by.get(r.node).push(r); });
-  let i = STEPS24;
+  let i = planAt === null ? STEPS24 : Math.max(0, Math.min(STEPS24 - 1, Math.round(STEPS24 - (t1 - planAt) / (30 * 60000))));
   const at = (k) => (k === STEPS24 ? t1 : t1 - (STEPS24 - k) * 30 * 60000);
   // the last reading at or before that moment, if it is no more than 40 min old
   const recAt = (n, k) => { if (k === STEPS24) { const r = latest.get(n); return r && !isOld(ctx.store.meta(n) || {}, r, t1) ? r : null; } const t = at(k), a = by.get(n); let x = null; for (const r of a) { if (r.t <= t) x = r; else break; } return x && t - x.t <= 40 * 60000 ? x : null; };
   const draw = () => {
+    planAt = i === STEPS24 ? null : at(i);
     const o = {}, recs = nodes.map((n) => [n, recAt(n.node, i)]); recs.forEach(([n, r]) => { o[n.node] = r ? r[mapMetric] : null; });
     // Vent 1 hangs beside the extraction fan: moving air there = fan running; both vents on battery = no mains
     const v1 = recAt(1, i), cut = recs.filter(([n, r]) => n.type === 'vent' && r).map(([, r]) => (r.flags || '').indexOf('P') >= 0), fan = !v1 ? null : cut.length > 1 && cut.every(Boolean) ? 'cut' : v1.wind === null ? null : v1.wind < 0.06 ? 'off' : 'on';
@@ -103,9 +109,11 @@ function livePlan(body, ctx, nodes, latest) {
       foot: `<div class="playrow"><button class="mini" data-play aria-label="Play the last 24 hours">${planTimer ? 'Pause' : 'Play 24 h'}</button><input type="range" min="0" max="${STEPS24}" value="${i}" aria-label="Time"><b>${i === STEPS24 ? 'Now' : fmtDateTime(at(i))}</b></div>` });
     const sl = body.querySelector('input[type=range]');
     sl.addEventListener('input', () => { stop(); i = +sl.value; draw(); body.querySelector('input[type=range]').focus(); });
-    body.querySelector('[data-play]').addEventListener('click', () => { if (planTimer) { stop(); draw(); return; } if (i >= STEPS24) i = 0; planTimer = setInterval(() => { if (!body.isConnected) { stop(); return; } i++; if (i >= STEPS24) { i = STEPS24; stop(); } draw(); }, 350); draw(); });
+    body.querySelector('[data-play]').addEventListener('click', () => { if (planTimer) { stop(); draw(); return; } if (i >= STEPS24) i = 0; play(); draw(); });
   };
   const stop = () => { clearInterval(planTimer); planTimer = null; };
+  const play = () => { const me = planTimer = setInterval(() => { if (!body.isConnected) { clearInterval(me); if (planTimer === me) planTimer = null; return; } i++; if (i >= STEPS24) { i = STEPS24; stop(); } draw(); }, 350); };
+  if (wasPlaying && i < STEPS24) play();
   draw();
 }
 

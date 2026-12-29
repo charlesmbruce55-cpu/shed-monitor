@@ -193,7 +193,7 @@ export class Store {
       if (this.mode === 'api') await this.refreshApi(now, needFromDate, force);
       else if (this.mode === 'csv') await this.refreshCsv(now, force);
       this.clip();
-      this.lastOk = now; this.lastError = '';
+      this.lastOk = now; this.lastError = ''; this.live = true;   // live = fetched since the page was opened, not just the saved copy
       this.persist();
     } catch (e) {
       this.lastError = e.message || String(e);
