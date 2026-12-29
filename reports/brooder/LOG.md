@@ -3,6 +3,13 @@
 Newest day at the top. Farm time (UTC+2). Sensors in place from 22 Dec 2026, ~17:15; chicks due 24 Dec (their day 1). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## 29 Dec (chicks' day 6) — best day yet, spots still apart
+- ⚠️ **Vent 2's spot (middle aisle, by the hot-air tube) too warm 7.6 h** (over 34 °C, mostly 03:00–08:00 and 20:00–24:00; 37.5 °C at 07:39); Vent 1 1.8 h. ⚠️ **Node 4's spot (outer-wall aisle) too cold 2.7 h** (under 28 °C, ~00:00–02:30; low 26.4 °C at 01:49). Nodes were 6.7 °C apart at 04:30.
+- Shed average on the 30–32 °C target 13.5 h, the most yet (a bit warm 8.5 h, a bit cold 2 h, never more than 2 °C off; mean 31.6 °C, σ 1.00 °C, Ppk +0.13, the first above zero). CO₂ peak 1,645 ppm (Vent 1, 03:05), 9.6 h over 1,000 ppm at Vent 1; RH node means 40–48%. Readings received 98.6–100% on every node; no mains loss.
+- ⚠️ **Node 5's battery 3.79 V, now falling ~0.027 V a day** (was ~0.024): about 3.4 V by ~13 Jan, so charge it in the first days of January.
+- **Analysis:** The two stoking bursts (02:30–03:00, 20:00) put CO₂ up 126–297 ppm per half-hour with outside flat, while the sun's +1.6 °C at 13:00–13:30 added only 6–15 ppm; over 24–29 Dec, all 23 stoking heat-ups brought +85 ppm or more (median +286) and the 7 sun-driven ones −14 to +76, with no overlap (finding 6).
+- **For the write-up:** On the shed's best capability day (Ppk +0.13, no time more than 2 °C off on the average), single spots spent 7.6 h too hot and 2.7 h too cold: the shed mean hides the variation the caged chicks actually live in, so capability should be reported per position (finding 3, P9).
+
 ## 28 Dec (chicks' day 5) — power cut, CO₂ to 2,582 ppm
 - ⚠️ **CO₂ over 2,500 ppm in a power cut:** both vents lost mains 21:36–23:21 and CO₂ rose from ~830 to ~1,600 ppm in an hour at both with no heat-up, peaking at 2,582 ppm (Vent 2, 23:14, one 5-min reading) and 2,295 ppm (Vent 1, 23:25). It was back to ~1,000 ppm 15 min after the mains returned; never near 3,000 ppm.
 - ⚠️ **Vent 2's spot too warm 11.7 h** (over 34 °C, mostly 00:00–09:00; 38.6 °C at 01:54); Vent 1 4.8 h, Node 5 2.5 h, Node 4 0.5 h. On the step-down day the shed average was on the new 30–32 °C target 7 h, a bit warm 14 h, too hot 1.5 h, a bit cold 1.5 h (mean 32.3 °C, σ 1.24 °C, Ppk −0.09); coldest Node 5 27.6 °C during the cut.
