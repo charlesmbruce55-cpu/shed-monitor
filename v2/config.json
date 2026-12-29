@@ -17,7 +17,9 @@
    "breed": "ISA Brown",
    "house": {
     "name": "Brooder shed",
-    "note": "rows, tiers and sensor positions still to come: the order here means nothing",
+    "note": "from Charles's sketch, 29 Dec 2026; not to scale",
+    "plan": "brooder",
+    "heightM": 3,
     "rows": []
    },
    "nodes": [
@@ -26,53 +28,68 @@
      "name": "Vent 1",
      "type": "vent",
      "interval_min": 5,
-     "position": "Position to come",
+     "position": "Fan end, beside the extraction fan",
      "x": null,
      "y": null,
-     "tier": ""
+     "tier": "1.5 m up",
+     "heightM": 1.5,
+     "px": 0.4,
+     "py": 0.065
     },
     {
      "node": 2,
      "name": "Vent 2",
      "type": "vent",
      "interval_min": 5,
-     "position": "Position to come",
+     "position": "Middle aisle, about halfway along, by the middle hot-air tube",
      "x": null,
      "y": null,
-     "tier": ""
+     "tier": "2 m up",
+     "heightM": 2,
+     "px": 0.5,
+     "py": 0.49
     },
     {
      "node": 3,
      "name": "Node 3 (outside)",
      "type": "outside",
      "interval_min": 10,
-     "position": "Outside the shed",
+     "position": "Outside, by the right-hand wall",
      "x": null,
      "y": null,
-     "tier": ""
+     "tier": "2.5 m up",
+     "heightM": 2.5,
+     "px": 1.23,
+     "py": 0.28
     },
     {
      "node": 4,
      "name": "Node 4",
      "type": "basic",
      "interval_min": 10,
-     "position": "Position to come",
+     "position": "Right-hand aisle, by the outer wall, about halfway along",
      "x": null,
      "y": null,
-     "tier": ""
+     "tier": "1.5 m up",
+     "heightM": 1.5,
+     "px": 0.948,
+     "py": 0.44
     },
     {
      "node": 5,
      "name": "Node 5",
      "type": "basic",
      "interval_min": 10,
-     "position": "Position to come",
+     "position": "Fan and door end of the right-hand cages",
      "x": null,
      "y": null,
-     "tier": ""
+     "tier": "2 m up",
+     "heightM": 2,
+     "px": 0.7125,
+     "py": 0.205
     }
    ],
-   "building": "Closed walls; heat comes from coal burners outside the shed"
+   "building": "Closed walls, 3 m tall. A coal boiler outside heats water for a radiator; a fan blows the hot air through three mesh tubes along the shed; an extraction fan at the far end draws air out"
   },
   {
    "id": "layer",

@@ -4,7 +4,7 @@ import * as C from '../core.js';
 import * as K from '../chick.js';
 import { lineChart, barChart, fmt, fmtAge, fmtDateTime, fmtShortDate, esc, BAND_FILL } from '../charts.js';
 import { card, grid, kpis, timeSeries, seriesCsv, winFrom, dailyFrom, startMs, selectedNodes, nodeColor, nodeName, empty, RES_LABEL, isVent, isOutside, inShed, ZONES, zoneKey } from './common.js';
-import { drawMap } from './now.js';
+import { drawPlan } from './brooderplan.js';
 import { profile, colorProfile } from './heat.js';
 
 const GREEN = '#2e9e5b';
@@ -12,7 +12,8 @@ const signed = (v, d = 1) => (v === null || v === undefined || !isFinite(v) ? '�
 const pill = (lv) => (lv ? `<span class="pill" style="background:${K.LEVELS[lv].color};color:#fff">${K.LEVELS[lv].label}</span>` : '');
 const cfgOf = (ctx) => ctx.store.cfg;
 // map colours centred on today's target, so the middle colour always means "about right"
-const mapRange = (ctx) => { const tg = K.targetAt(ctx.store.cfg, ctx.now); return tg ? { temp: [tg.mid - 6, tg.mid + 6] } : {}; };
+const mapRange = (ctx) => { const tg = K.targetAt(ctx.store.cfg, ctx.now); return { temp: tg ? [tg.mid - 6, tg.mid + 6] : [20, 40], rh: [20, 80], co2: [400, 2500] }; };
+const targetText = (ctx) => { const tg = K.targetAt(ctx.store.cfg, ctx.now); return tg ? `${tg.lo}–${tg.hi} °C` : ''; };
 const posOf = (n, on) => (n.waiting && on ? 'Position to come' : n.position || '');
 const noDate = '<p class="note tip">The chicks’ arrival date isn’t set, so nothing is marked too hot or too cold. Set <code>chicksDay1</code> in <code>v2/config.json</code>.</p>';
 
@@ -76,13 +77,37 @@ export const now = { render(root, ctx) {
   const ab = card(g, { title: 'Needs attention', png: false });
   ab.innerHTML = alerts.length ? '<ul class="alerts">' + alerts.map((a) => `<li class="${a.level}"><span class="ic"></span><div><b>${esc(nodeName(ctx, a.node))}:</b> ${esc(a.title)}</div><div class="fix">${esc(a.fix)}</div></li>`).join('') + '</ul>' : '<p class="empty">Nothing to do. Every node is reporting and the shed is on target.</p>';
 
-  const mb = card(g, { title: 'Shed map', sub: nodes.some((n) => inShed(n) && n.x !== null && n.x !== undefined) ? 'latest reading at each node' : 'latest reading at each node · <b>positions and cage layout still to come</b>, so the order here means nothing' });
-  const draw = () => drawMap(mb, ctx, latest, { ranges: mapRange(ctx), metric: mapMetric, metrics: ['temp', 'rh', 'co2'], onMetric: (k) => { mapMetric = k; draw(); } }); draw();
+  livePlan(card(g, { title: 'Shed map', sub: 'seen from above · colours are estimated between the four inside sensors · slide back through the last 24 hours' }), ctx, nodes, latest);
 
   // ---- the last 24 hours at a glance ----
   const c24 = Object.assign({}, ctx, { state: Object.assign({}, ctx.state, { win: '24h', nodes: new Set(nodes.map((n) => n.node)) }) });
   tempCard(g, c24, 'Last 24 hours', false);
 } };
+
+// The plan with a slider over the last 24 hours (half-hour steps; the right-hand end is the latest reading).
+const STEPS24 = 48;
+let planTimer = null;
+function livePlan(body, ctx, nodes, latest) {
+  clearInterval(planTimer);
+  const t1 = ctx.now, by = new Map(nodes.map((n) => [n.node, []]));
+  ctx.store.rawSince(t1 - 25.5 * C.HOUR_MS).forEach((r) => { if (by.has(r.node)) by.get(r.node).push(r); });
+  let i = STEPS24;
+  const at = (k) => (k === STEPS24 ? t1 : t1 - (STEPS24 - k) * 30 * 60000);
+  // the last reading at or before that moment, if it is no more than 40 min old
+  const recAt = (n, k) => { if (k === STEPS24) { const r = latest.get(n); return r && !isOld(ctx.store.meta(n) || {}, r, t1) ? r : null; } const t = at(k), a = by.get(n); let x = null; for (const r of a) { if (r.t <= t) x = r; else break; } return x && t - x.t <= 40 * 60000 ? x : null; };
+  const draw = () => {
+    const o = {}, recs = nodes.map((n) => [n, recAt(n.node, i)]); recs.forEach(([n, r]) => { o[n.node] = r ? r[mapMetric] : null; });
+    // Vent 1 hangs beside the extraction fan: moving air there = fan running; both vents on battery = no mains
+    const v1 = recAt(1, i), cut = recs.filter(([n, r]) => n.type === 'vent' && r).map(([, r]) => (r.flags || '').indexOf('P') >= 0), fan = !v1 ? null : cut.length > 1 && cut.every(Boolean) ? 'cut' : v1.wind === null ? null : v1.wind < 0.06 ? 'off' : 'on';
+    drawPlan(body, ctx, o, { metric: mapMetric, metrics: ['temp', 'rh', 'co2'], range: mapRange(ctx)[mapMetric], target: targetText(ctx), fan, onMetric: (k) => { mapMetric = k; draw(); },
+      foot: `<div class="playrow"><button class="mini" data-play aria-label="Play the last 24 hours">${planTimer ? 'Pause' : 'Play 24 h'}</button><input type="range" min="0" max="${STEPS24}" value="${i}" aria-label="Time"><b>${i === STEPS24 ? 'Now' : fmtDateTime(at(i))}</b></div>` });
+    const sl = body.querySelector('input[type=range]');
+    sl.addEventListener('input', () => { stop(); i = +sl.value; draw(); body.querySelector('input[type=range]').focus(); });
+    body.querySelector('[data-play]').addEventListener('click', () => { if (planTimer) { stop(); draw(); return; } if (i >= STEPS24) i = 0; planTimer = setInterval(() => { if (!body.isConnected) { stop(); return; } i++; if (i >= STEPS24) { i = STEPS24; stop(); } draw(); }, 350); draw(); });
+  };
+  const stop = () => { clearInterval(planTimer); planTimer = null; };
+  draw();
+}
 
 // ---- temperature chart with the target as a green band that steps down with age ----
 function tempCard(g, ctx, title, outsideModel) {
@@ -183,7 +208,7 @@ export const air = { render(root, ctx) {
 } };
 
 // ---------------------------------------------------------------- ACROSS THE SHED
-let mapW = 'temp';
+let mapW = 'temp', mapPart = 'all';
 export const shed = { render(root, ctx) {
   heading(root, ctx);
   const from = winFrom(ctx), nodes = selectedNodes(ctx, inShed), { per } = tally(ctx, nodes, from), g = grid(root);
@@ -192,10 +217,18 @@ export const shed = { render(root, ctx) {
   const house = C.mean(rows.map((r) => r.t.mean)); rows.sort((a, b) => b.t.mean - a.t.mean);
   const tb = card(g, { title: 'Positions ranked', sub: 'warmest first', wide: true, png: false, csv: () => ({ header: ['node', 'position', 'tier', 'mean_c', 'vs_shed_c', 'min_c', 'max_c', 'on_target_pct', 'too_cold_pct', 'too_hot_pct', 'mean_rh'], rows: rows.map((r) => [r.n.name, r.n.position, r.n.tier || '', +r.t.mean.toFixed(2), +(r.t.mean - house).toFixed(2), r.t.min, r.t.max].concat(r.o ? [r.o.ok, r.o.cold + r.o.cool, r.o.warm + r.o.hot].map((x) => +(100 * x / r.o.n).toFixed(1)) : ['', '', ''], [r.rh ? +r.rh.mean.toFixed(1) : ''])) }) });
   const pc = (r, ks) => (r.o ? Math.round(100 * ks.reduce((s, k) => s + r.o[k], 0) / r.o.n) + ' %' : '—');
-  tb.innerHTML = rows.length ? `<div class="tablewrap"><table class="t"><thead><tr><th>Node</th><th>Position</th><th>Tier</th><th>Mean °C</th><th>vs shed</th><th>Min</th><th>Max</th><th>On target</th><th>Too cold</th><th>Too hot</th><th>Humidity</th></tr></thead><tbody>${rows.map((r) => `<tr><td><span style="color:${nodeColor(ctx, r.n.node)}">●</span> ${esc(nodeName(ctx, r.n.node))}</td><td class="left">${esc(posOf(r.n, true))}</td><td>${esc(r.n.tier || '—')}</td><td>${fmt(r.t.mean)}</td><td>${signed(r.t.mean - house)}</td><td>${fmt(r.t.min)}</td><td>${fmt(r.t.max)}</td><td>${pc(r, ['ok'])}</td><td>${pc(r, ['cold', 'cool'])}</td><td>${pc(r, ['warm', 'hot'])}</td><td>${r.rh ? fmt(r.rh.mean, 0) + ' %' : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No readings in this window yet.</p>';
+  tb.innerHTML = rows.length ? `<div class="tablewrap"><table class="t"><thead><tr><th>Node</th><th>Position</th><th>Height</th><th>Mean °C</th><th>vs shed</th><th>Min</th><th>Max</th><th>On target</th><th>Too cold</th><th>Too hot</th><th>Humidity</th></tr></thead><tbody>${rows.map((r) => `<tr><td><span style="color:${nodeColor(ctx, r.n.node)}">●</span> ${esc(nodeName(ctx, r.n.node))}</td><td class="left">${esc(posOf(r.n, true))}</td><td>${esc(r.n.tier || '—')}</td><td>${fmt(r.t.mean)}</td><td>${signed(r.t.mean - house)}</td><td>${fmt(r.t.min)}</td><td>${fmt(r.t.max)}</td><td>${pc(r, ['ok'])}</td><td>${pc(r, ['cold', 'cool'])}</td><td>${pc(r, ['warm', 'hot'])}</td><td>${r.rh ? fmt(r.rh.mean, 0) + ' %' : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No readings in this window yet.</p>';
 
-  const mb = card(g, { title: 'Shed map: averages', sub: 'mean over the selected window' });
-  const draw = () => { const o = {}; ctx.store.nodeList().forEach((n) => { const a = avg(n.node, mapW); o[n.node] = a ? a.mean : null; }); drawMap(mb, ctx, o, { ranges: mapRange(ctx), metric: mapW, metrics: ['temp', 'rh', 'co2'], onMetric: (k) => { mapW = k; draw(); } }); }; draw();
+  const mb = card(g, { title: 'Shed map: averages', sub: 'mean over the selected window · night = 20:00–06:00, day = 09:00–17:00 · colours are estimated between the sensors' });
+  const inPart = { all: () => true, day: (h) => h >= 9 && h < 17, night: (h) => h >= 20 || h < 6 };
+  const draw = () => {
+    const o = {}, sum = {}; hourly.forEach((b) => { const v = b.v[mapW]; if (!v || !v.n || !inPart[mapPart](C.farmHour(b.hour))) return; const q = sum[b.node] = sum[b.node] || [0, 0]; q[0] += v.mean * v.n; q[1] += v.n; });
+    ctx.store.nodeList().forEach((n) => { o[n.node] = sum[n.node] ? sum[n.node][0] / sum[n.node][1] : null; });
+    drawPlan(mb, ctx, o, { metric: mapW, metrics: ['temp', 'rh', 'co2'], range: mapRange(ctx)[mapW], target: targetText(ctx), fan: null, onMetric: (k) => { mapW = k; draw(); },
+      foot: from < Date.parse('2026-12-26T09:40:00Z') ? '<p class="note">Vent 2 may have hung somewhere else before 11:40 on 26 Dec, so longer windows may mix two spots. CO₂ is measured only at the two vent nodes.</p>' : '',
+      extra: `<div class="seg" data-g="p">${[['all', 'All hours'], ['day', 'Day'], ['night', 'Night']].map(([k, l]) => `<button data-p="${k}" aria-pressed="${k === mapPart}">${l}</button>`).join('')}</div>` });
+    mb.querySelector('[data-g="p"]').addEventListener('click', (e) => { const k = e.target.dataset.p; if (k) { mapPart = k; draw(); } });
+  }; draw();
 
   const set = new Set(nodes.map((n) => n.node)), bh = new Map();
   hourly.forEach((b) => { if (set.has(b.node) && b.v.temp.n) { const a = bh.get(b.hour) || []; a.push(b.v.temp.mean); bh.set(b.hour, a); } });

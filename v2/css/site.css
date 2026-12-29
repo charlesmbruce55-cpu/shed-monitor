@@ -205,3 +205,9 @@ table.steps td, table.steps th { text-align: center; } table.steps td.hl { backg
 .avgnow .a-big .pill { font-size: 18px; padding: 5px 14px; }
 .avgnow .a-line { font-size: 17px; }
 .avgnow .a-sub { font-size: 14px; color: #5f5a4e; margin-top: 4px; }
+
+/* brooder shed plan */
+.shedmap.plan { max-width: 640px; margin: 0 auto; }
+.playrow { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13.5px; }
+.playrow input { flex: 1; min-width: 0; }
+.playrow b { min-width: 108px; text-align: right; font-variant-numeric: tabular-nums; }
