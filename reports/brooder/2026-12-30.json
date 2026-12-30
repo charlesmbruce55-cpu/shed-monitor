@@ -1,0 +1,434 @@
+{
+ "farm_date": "2026-12-30",
+ "generated_utc": "2026-12-30T22:24:16Z",
+ "data_until_farm": "2026-12-30 09:55",
+ "day_number": 8,
+ "nodes": {
+  "1": {
+   "name": "Vent 1",
+   "type": "vent",
+   "readings": 119,
+   "completeness_pct": 41.3,
+   "gaps": [],
+   "flags": {},
+   "late_readings": 0,
+   "battery_v": 3.86,
+   "rssi_median": -112,
+   "rssi_min": -126,
+   "snr_median": 0.8,
+   "snr_min": -13.0,
+   "temp_min": 29.9,
+   "temp_min_at": "05:20",
+   "temp_max": 33.6,
+   "temp_max_at": "02:25",
+   "temp_mean": 31.3,
+   "h_below_18": 0.0,
+   "h_18_24": 0.0,
+   "h_27_plus": 9.9,
+   "h_32_plus": 1.8,
+   "h_35_plus": 0.0,
+   "target": {
+    "h_on": 7.3,
+    "h_bit_cold": 0.8,
+    "h_too_cold": 0.0,
+    "h_bit_warm": 1.8,
+    "h_too_hot": 0.0,
+    "mean_from_target": 0.3
+   },
+   "rh_mean": 42.0,
+   "h_rh_under_40": 2.1,
+   "rh_min": 35.7,
+   "rh_max": 46.7,
+   "h_rh_over_70": 0.0,
+   "thi_max": 84.4,
+   "thi_max_at": "02:15",
+   "thi_band_h": {
+    "EMERGENCY": 6.2,
+    "danger": 3.7
+   },
+   "co2_mean": 962,
+   "co2_max": 1481,
+   "co2_max_at": "02:25",
+   "h_co2_over_2500": 0.0,
+   "wind_mean": 0.18,
+   "wind_max": 0.22,
+   "gust_max": 0.82,
+   "lux_max": 0.8
+  },
+  "2": {
+   "name": "Vent 2",
+   "type": "vent",
+   "readings": 119,
+   "completeness_pct": 41.3,
+   "gaps": [],
+   "flags": {
+    "C": 119,
+    "T": 119
+   },
+   "late_readings": 0,
+   "battery_v": 3.832,
+   "rssi_median": -107,
+   "rssi_min": -123,
+   "snr_median": 4.5,
+   "snr_min": -10.8,
+   "temp_min": 30.7,
+   "temp_min_at": "09:19",
+   "temp_max": 36.1,
+   "temp_max_at": "07:29",
+   "temp_mean": 33.97,
+   "h_below_18": 0.0,
+   "h_18_24": 0.0,
+   "h_27_plus": 9.9,
+   "h_32_plus": 8.9,
+   "h_35_plus": 1.9,
+   "target": {
+    "h_on": 1.0,
+    "h_bit_cold": 0.0,
+    "h_too_cold": 0.0,
+    "h_bit_warm": 3.4,
+    "h_too_hot": 5.5,
+    "mean_from_target": 2.97
+   },
+   "rh_mean": 38.8,
+   "h_rh_under_40": 7.9,
+   "rh_min": 34.6,
+   "rh_max": 48.2,
+   "h_rh_over_70": 0.0,
+   "thi_max": 88.5,
+   "thi_max_at": "07:24",
+   "thi_band_h": {
+    "EMERGENCY": 9.9
+   },
+   "co2_mean": 855,
+   "co2_max": 1225,
+   "co2_max_at": "02:24",
+   "h_co2_over_2500": 0.0,
+   "wind_mean": 0.06,
+   "wind_max": 0.24,
+   "gust_max": 0.38,
+   "lux_max": 7.5
+  },
+  "3": {
+   "name": "Node 3 (outside)",
+   "type": "outside",
+   "readings": 60,
+   "completeness_pct": 41.7,
+   "gaps": [],
+   "flags": {},
+   "late_readings": 0,
+   "battery_v": 3.929,
+   "battery_v_per_day": -0.0031,
+   "days_to_3v4": 170,
+   "rssi_median": -100,
+   "rssi_min": -118,
+   "snr_median": 8.8,
+   "snr_min": -5.2,
+   "temp_min": 18.7,
+   "temp_min_at": "03:20",
+   "temp_max": 28.0,
+   "temp_max_at": "09:49",
+   "temp_mean": 21.77,
+   "h_below_18": 0.0,
+   "h_18_24": 7.3,
+   "h_27_plus": 0.7,
+   "h_32_plus": 0.0,
+   "h_35_plus": 0.0,
+   "rh_mean": 80.7,
+   "h_rh_under_40": 0.0,
+   "rh_min": 54.8,
+   "rh_max": 92.5,
+   "h_rh_over_70": 7.8,
+   "thi_max": 77.8,
+   "thi_max_at": "09:30",
+   "thi_band_h": {
+    "comfort": 6.7,
+    "alert": 2.7,
+    "danger": 0.7
+   },
+   "lux_max": 146.7
+  },
+  "4": {
+   "name": "Node 4",
+   "type": "basic",
+   "readings": 60,
+   "completeness_pct": 41.7,
+   "gaps": [],
+   "flags": {},
+   "late_readings": 0,
+   "battery_v": 3.937,
+   "battery_v_per_day": -0.0068,
+   "days_to_3v4": 78,
+   "rssi_median": -99,
+   "rssi_min": -115,
+   "snr_median": 9.0,
+   "snr_min": -2.0,
+   "temp_min": 28.7,
+   "temp_min_at": "05:29",
+   "temp_max": 31.2,
+   "temp_max_at": "07:39",
+   "temp_mean": 29.93,
+   "h_below_18": 0.0,
+   "h_18_24": 0.0,
+   "h_27_plus": 10.0,
+   "h_32_plus": 0.0,
+   "h_35_plus": 0.0,
+   "target": {
+    "h_on": 4.3,
+    "h_bit_cold": 5.7,
+    "h_too_cold": 0.0,
+    "h_bit_warm": 0.0,
+    "h_too_hot": 0.0,
+    "mean_from_target": -1.07
+   },
+   "rh_mean": 47.9,
+   "h_rh_under_40": 0.0,
+   "rh_min": 44.2,
+   "rh_max": 50.7,
+   "h_rh_over_70": 0.0,
+   "thi_max": 82.2,
+   "thi_max_at": "07:50",
+   "thi_band_h": {
+    "danger": 7.3,
+    "EMERGENCY": 2.7
+   },
+   "lux_max": 2.5
+  },
+  "5": {
+   "name": "Node 5",
+   "type": "basic",
+   "readings": 59,
+   "completeness_pct": 41.0,
+   "gaps": [],
+   "flags": {},
+   "late_readings": 0,
+   "battery_v": 3.768,
+   "battery_v_per_day": -0.0235,
+   "days_to_3v4": 15,
+   "rssi_median": -113,
+   "rssi_min": -125,
+   "snr_median": -0.5,
+   "snr_min": -12.0,
+   "temp_min": 28.1,
+   "temp_min_at": "05:39",
+   "temp_max": 33.5,
+   "temp_max_at": "02:59",
+   "temp_mean": 30.41,
+   "h_below_18": 0.0,
+   "h_18_24": 0.0,
+   "h_27_plus": 9.8,
+   "h_32_plus": 1.5,
+   "h_35_plus": 0.0,
+   "target": {
+    "h_on": 4.3,
+    "h_bit_cold": 4.0,
+    "h_too_cold": 0.0,
+    "h_bit_warm": 1.5,
+    "h_too_hot": 0.0,
+    "mean_from_target": -0.59
+   },
+   "rh_mean": 49.6,
+   "h_rh_under_40": 0.0,
+   "rh_min": 41.6,
+   "rh_max": 55.2,
+   "h_rh_over_70": 0.0,
+   "thi_max": 85.3,
+   "thi_max_at": "02:49",
+   "thi_band_h": {
+    "danger": 5.7,
+    "EMERGENCY": 4.2
+   },
+   "lux_max": 9.2
+  }
+ },
+ "shed": {
+  "nodes": [
+   "1",
+   "2",
+   "4",
+   "5"
+  ],
+  "temp_min": 30.2,
+  "temp_max": 32.9,
+  "temp_mean": 31.32,
+  "hottest_node_max": [
+   36.1,
+   "Vent 2"
+  ],
+  "coldest_node_min": [
+   28.1,
+   "Node 5"
+  ],
+  "worst_thi": [
+   88.5,
+   "Vent 2",
+   "07:24"
+  ],
+  "spread_mean": 4.43,
+  "spread_max": 6.4,
+  "spread_max_at": "07:00",
+  "shed_minus_outside_night": 12.13,
+  "shed_minus_outside_day": null
+ },
+ "outside": {
+  "node": {
+   "name": "Node 3 (outside)",
+   "temp_min": 18.7,
+   "temp_max": 28.0
+  },
+  "model": {
+   "temp_min": 19.1,
+   "temp_max": 29.7,
+   "rain_mm": 16.1,
+   "cloud_mean": 43,
+   "kind": "forecast/past"
+  }
+ },
+ "events": [],
+ "flags": [
+  {
+   "level": "problem",
+   "kind": "data",
+   "text": "Data only reaches 2026-12-30 09:55 farm time, so this day is incomplete (farm internet, gateway or the archive)"
+  },
+  {
+   "level": "problem",
+   "kind": "completeness",
+   "text": "Vent 1: only 41% of readings arrived"
+  },
+  {
+   "level": "problem",
+   "kind": "completeness",
+   "text": "Vent 2: only 41% of readings arrived"
+  },
+  {
+   "level": "info",
+   "kind": "clock",
+   "text": "Vent 2: clock problem on 119 readings (timed by arrival instead)"
+  },
+  {
+   "level": "notable",
+   "kind": "heat",
+   "text": "Vent 2: 5.5 h more than 2 \u00b0C above the chicks' target (30-32 \u00b0C)"
+  },
+  {
+   "level": "problem",
+   "kind": "completeness",
+   "text": "Node 3 (outside): only 42% of readings arrived"
+  },
+  {
+   "level": "problem",
+   "kind": "completeness",
+   "text": "Node 4: only 42% of readings arrived"
+  },
+  {
+   "level": "problem",
+   "kind": "completeness",
+   "text": "Node 5: only 41% of readings arrived"
+  },
+  {
+   "level": "info",
+   "kind": "weather",
+   "text": "Rain: 16 mm (weather model)"
+  }
+ ],
+ "chicks": {
+  "day": 7,
+  "target_c": [
+   30.0,
+   32.0
+  ],
+  "in_shed": true
+ },
+ "positions": {
+  "nodes": {
+   "1": {
+    "name": "Vent 1",
+    "where": "Fan end, beside the extraction fan",
+    "x": null,
+    "y": null,
+    "day_mean": null,
+    "night_mean": 31.17,
+    "day_dev": null,
+    "night_dev": -0.23,
+    "max": 33.6,
+    "min": 29.9,
+    "h_27_plus": 9.9,
+    "h_below_18": 0.0,
+    "offset_known": false
+   },
+   "2": {
+    "name": "Vent 2",
+    "where": "Middle aisle, about halfway along, by the middle hot-air tube",
+    "x": null,
+    "y": null,
+    "day_mean": null,
+    "night_mean": 34.21,
+    "day_dev": null,
+    "night_dev": 2.82,
+    "max": 36.1,
+    "min": 30.7,
+    "h_27_plus": 9.9,
+    "h_below_18": 0.0,
+    "offset_known": false
+   },
+   "4": {
+    "name": "Node 4",
+    "where": "Right-hand aisle, by the outer wall, about halfway along",
+    "x": null,
+    "y": null,
+    "day_mean": null,
+    "night_mean": 29.42,
+    "day_dev": null,
+    "night_dev": -1.98,
+    "max": 31.2,
+    "min": 28.7,
+    "h_27_plus": 10.0,
+    "h_below_18": 0.0,
+    "offset_known": true
+   },
+   "5": {
+    "name": "Node 5",
+    "where": "Fan and door end of the right-hand cages",
+    "x": null,
+    "y": null,
+    "day_mean": null,
+    "night_mean": 30.78,
+    "day_dev": null,
+    "night_dev": -0.61,
+    "max": 33.5,
+    "min": 28.1,
+    "h_27_plus": 9.8,
+    "h_below_18": 0.0,
+    "offset_known": true
+   }
+  },
+  "hottest_by_day": "Vent 1",
+  "coldest_at_night": "Node 4",
+  "to_date": {
+   "days": 9,
+   "hottest_by_day_count": {
+    "Node 5": 3,
+    "Vent 1": 1,
+    "Node 4": 2,
+    "Vent 2": 1
+   },
+   "coldest_at_night_count": {
+    "Vent 1": 2,
+    "Node 4": 3,
+    "Vent 2": 3
+   },
+   "mean_day_dev": {
+    "Vent 1": -0.07142857142857147,
+    "Vent 2": -0.29285714285714276,
+    "Node 4": 0.051428571428571455,
+    "Node 5": 0.3157142857142858
+   },
+   "mean_night_dev": {
+    "Vent 1": -0.37,
+    "Vent 2": 0.48,
+    "Node 4": -0.53,
+    "Node 5": 0.49
+   }
+  }
+ }
+}

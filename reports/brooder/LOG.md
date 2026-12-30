@@ -3,6 +3,11 @@
 Newest day at the top. Farm time (UTC+2). Sensors in place from 22 Dec 2026, ~17:15; chicks due 24 Dec (their day 1). Full numbers for each day are in `YYYY-MM-DD.facts.md`.
 **For the write-up** lines mark things worth using in the dissertation.
 
+## 30 Dec (chicks' day 7) — morning only: middle aisle too warm
+- ⚠️ **Only 00:00–09:55 is in:** tonight's data refresh sat in GitHub's queue and never ran, so this covers the night and early morning only (every node sent 98–100% of its readings in that window). Rerun `python3 tools/daily_check.py 2026-12-30` once the archive catches up; positions.csv holds the part day for now.
+- ⚠️ **Vent 2's spot (middle aisle, by the hot-air tube) too warm 5.5 h of the 10** (over 34 °C most of 00:00–07:30; 36.1 °C at 07:29). Shed average on the 30–32 °C target 8 h, a bit warm 2 h, never more than 2 °C off (mean 31.3 °C, σ 0.70 °C); coldest Node 5 28.1 °C at 05:40 and Node 4 28.7 °C at 05:30. CO₂ peak 1,481 ppm (Vent 1, 02:25), 2.7 h over 1,000 ppm. Signal medians Node 4 −99, Node 3 −100, Vent 2 −107, Vent 1 −112, Node 5 −113 dBm.
+- **Analysis:** The one stoking (~02:00: shed 30.7 → 32.9 °C in an hour, outside flat at 19 °C) put Vent 1's CO₂ up 512 ppm in an hour, again with no exception to finding 6; over the night of 29–30 Dec (20:00–06:00) Node 4 was the coldest spot (−2.1 °C against the shed, P11 night 1 held) and Vent 2 the warmest (+2.6 °C), which closes P9 as held: three nights on which the shed average stayed within 2 °C while the middle aisle spent 5.5–11.7 h too warm.
+
 ## 29 Dec (chicks' day 6) — best day yet, spots still apart
 - ⚠️ **Vent 2's spot (middle aisle, by the hot-air tube) too warm 7.6 h** (over 34 °C, mostly 03:00–08:00 and 20:00–24:00; 37.5 °C at 07:39); Vent 1 1.8 h. ⚠️ **Node 4's spot (outer-wall aisle) too cold 2.7 h** (under 28 °C, ~00:00–02:30; low 26.4 °C at 01:49). Nodes were 6.7 °C apart at 04:30.
 - Shed average on the 30–32 °C target 13.5 h, the most yet (a bit warm 8.5 h, a bit cold 2 h, never more than 2 °C off; mean 31.6 °C, σ 1.00 °C, Ppk +0.13, the first above zero). CO₂ peak 1,645 ppm (Vent 1, 03:05), 9.6 h over 1,000 ppm at Vent 1; RH node means 40–48%. Readings received 98.6–100% on every node; no mains loss.
